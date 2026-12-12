@@ -11,6 +11,7 @@
 ### Modified
 
 - Fixed the full-date menu bar format (`MenuBarDateFormat.fullDate`) to display in English (e.g. `Friday 29 Aban 1405`) when the app language is English, while keeping `جمعه ۲۹ آبان ۱۴۰۵` in Persian.
+- Fixed bidirectional (BiDi) text reordering in the menu bar when displaying both calendars with the clock enabled (e.g. `۲۱ آذر · ۱۲ Dec   ۷:۳۱`).
 
 ### Removed
 

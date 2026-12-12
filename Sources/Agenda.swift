@@ -349,7 +349,7 @@ struct StandardTimeZone: Identifiable, Hashable {
         fmt.locale = Locale(identifier: fa ? "fa_IR" : "en_US_POSIX")
         fmt.timeZone = zone
         fmt.dateFormat = menuBarShowAMPM ? "h:mm a" : (menuBarUse24HourTime ? "HH:mm" : "h:mm")
-        return "\(menuBarDate)   \(fmt.string(from: now)) " // Extra spaces to avoid truncation in the menu bar. TODO: add some kind of ellipsis or truncation indicator instead of spaces here.
+        return "\u{2068}\(menuBarDate)\u{2069}   \u{2068}\(fmt.string(from: now))\u{2069} " // Extra spaces to avoid truncation in the menu bar. TODO: add some kind of ellipsis or truncation indicator instead of spaces here.
     }
 }
 
