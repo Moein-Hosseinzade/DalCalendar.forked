@@ -8,7 +8,7 @@ See what’s on today, plan a recurring task, or convert a date without opening 
 
 *Product mockup based on the DalCalendar interface.*
 
-**Version 1.15.1 · build 89**
+**Version 1.15.2 · build 90**
 
 The macOS app requires **macOS 27 or later** on an **Apple silicon Mac**.
 
@@ -66,7 +66,7 @@ Go to **Settings → General** and **Settings → Calendars**. The menu-bar prev
 
 - **Menu-bar date format (13 options) & optional time.** Choose day only, month and day, numeric `YYYY/MM/DD`, weekday and day, weekday with month and day, full date with weekday (e.g., **سه‌شنبه ۱۰ آذر ۱۴۰۵** / **Tue, Dec 1, 2026**), both calendars (`۱۰ آذر · Dec 1`), or USA (`MM/dd/yyyy`, `MM/dd`, `EEE, MMM d`), UK (`dd/MM/yyyy`), and Canada/ISO (`yyyy-MM-dd`, `MMM d, yyyy`) formats. Toggle **Show time in menu bar** to display the current time to the right of the date, and **Show AM/PM in menu bar** to switch between 12-hour (`5:06 AM`) and 24-hour (`17:30`) time.
 - **Today’s agenda indicator (11 styles + Off).** The default **Blue and amber dots** shows blue for today’s events and amber for today’s unfinished tasks (stacked vertically when both exist; the amber dot hides once all tasks are completed and returns if you uncheck one). Other styles include **Blue dot**, **Amber dot**, **Hollow ring**, **Bell outline**, **Calendar dot**, **Check circle**, **Count badge**, **Flag**, **Calendar check**, and **Off**.
-- **27 standard time zones.** Choose **Follow Mac** or pick from 27 IANA time zones (including **Tehran**, **UTC**, North America, Europe, Middle East/Asia, Oceania, and South America) with live DST-aware UTC offsets. The active time zone drives Today, the menu-bar date, countdown, event times, and reminders.
+- **37 standard time zones.** Choose **Follow Mac** or pick from 37 IANA time zones (including **Tehran**, **UTC**, North/South America, Europe, Africa, Middle East/Asia, and Oceania) with live DST-aware UTC offsets. The active time zone drives Today, the menu-bar date, countdown, event times, and reminders.
 - **Language, appearance, popup behavior, and startup.** Choose **Follow Mac**, **Persian (RTL)**, or **English (LTR)**; **Follow Mac**, **Light**, or **Dark** appearance; toggle **Keep popup open when clicking outside**; and enable **Open DalCalendar at login** under **Settings → General**.
 - **Optional weather badge.** Under **Settings → Weather**, enable the compact left-header weather badge (off by default), pick a city using the live bilingual search bar (233 built-in cities plus online search), choose **°C / °F**, select from 5 free weather sources (**Open-Meteo**, **MET Norway**, **wttr.in**, **OpenWeatherMap**, and **WeatherAPI.com**), and set the refresh interval (**30 minutes** default). Whenever an app update is available, the update icon automatically replaces the weather badge.
 

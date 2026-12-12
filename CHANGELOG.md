@@ -2,6 +2,22 @@
 
 ---
 
+## 1.15.2 (build 90) — 2026-12-12
+
+### Added
+
+- Expanded the standard time zone list from 27 to **37** time zones (adding Phoenix, Mexico City, Bogotá/Lima, Cairo, Johannesburg, Riyadh, Nairobi, Dhaka, Adelaide, and Brisbane).
+
+### Modified
+
+- No modifications.
+
+### Removed
+
+- No removals.
+
+---
+
 ## 1.15.1 (build 89) — 2026-12-12
 
 ### Added
