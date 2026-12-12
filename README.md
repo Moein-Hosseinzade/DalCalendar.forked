@@ -105,3 +105,8 @@ Open **Convert Date** from the menu-bar right-click menu or the calendar header 
 - **Back up and restore.** Use **Back Up…** to save your local (“On this Mac”) agenda and DalCalendar preferences to a formatted JSON file. **Choose File…** validates the backup and replaces only local items and settings—never modifying macOS Calendar or Reminders.
 - **Export.** Export local (“On this Mac”) tasks as UTF-8 **CSV** (`Tasks.csv`) and local events as **ICS** (`Events.ics`, with Persian recurrence rules and exception dates) from **Settings → Data**.
 - **Updates and About.** **Settings → Updates** checks GitHub Releases at launch and daily. When a newer release is found, DalCalendar shows a floating update prompt (with a built-in **View Release Notes** window and a **Don’t show again until the next update** checkbox), an update badge in the calendar header, and an amber dot next to **Update Available** in menus. Click **Check** anytime for a manual check with status and timestamp, or turn off **Check for updates**. **Settings → About** shows the installed version, build number, and credits.
+
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
