@@ -9,6 +9,8 @@ PLAN.md
 BACKUP_REPO_DalCalendar/
 BACKUP_REPO_DalCalendar.command
 BIN/
+
+# Windows version ignored list
 windows/app/node_modules/
 windows/app/dist/
 windows/app/dist-electron/
@@ -17,4 +19,5 @@ windows/app/build/
 windows/native-win/vendor/
 windows/native-win/out/
 windows/native-win/*.zip
-
+run_ui_on_mac.md
+windows/app/AppData/

@@ -270,14 +270,14 @@ struct CalendarPanel: View {
     }
     var calendarGrid: some View {
         let days = selected.grid(primary)
-        let weekdays = opt.persianPrimary ? ["ج","پ","چ","س","د","ی","ش"] : ["F","T","W","T","M","S","S"]
+        let weekdays = opt.persianPrimary ? ["ج","پ","چ","س","د","ی","ش"] : ["M","T","W","T","F","S","S"]
         return VStack(spacing:1) {
             HStack(spacing:0) {
                 ForEach(weekdays.indices,id:\.self) { i in Text(weekdays[i]).font(vaz(13,bold:true)).frame(maxWidth:.infinity) }
             }.padding(.vertical,5)
             ForEach(0..<days.count/7,id:\.self) { row in
                 HStack(spacing:0) {
-                    ForEach(0..<7,id:\.self) { col in cell(days[row*7+6-col]) }
+                    ForEach(0..<7,id:\.self) { col in cell(days[row*7 + (opt.persianPrimary ? 6-col : col)]) }
                 }
             }
         }.environment(\.layoutDirection,.leftToRight)

@@ -1375,13 +1375,16 @@ struct Preferences: View {
                 let sample = AgendaIndicatorSummary([AgendaItem(kind:.event,date:today),AgendaItem(date:today)])
                 SettingsGroup(opt.t("نوار منو","Menu bar")) {
                     settingsPicker(opt.t("قالب تاریخ","Date format"),selection:$opt.menuBarDateFormat) {
-                        ForEach(MenuBarDateFormat.allCases,id:\.self) { format in
-                            Text(verbatim:format.display(today,primary:primary)).tag(format)
+                        let sampleDate = CivilDay(2026, 11, 20)
+                        ForEach(MenuBarDateFormat.available(for: primary),id:\.self) { format in
+                            Text(verbatim:format.display(sampleDate,primary:primary,persian:opt.fa)).tag(format)
                         }
                     }
                     Toggle(opt.t("نمایش ساعت در نوار منو","Show time in menu bar"),isOn:$opt.menuBarShowTime)
                     Toggle(opt.t("نمایش AM/PM در نوار منو","Show AM/PM in menu bar"),isOn:$opt.menuBarShowAMPM)
                         .disabled(!opt.menuBarShowTime)
+                    Toggle(opt.t("نمایش ساعت ۲۴ ساعته","Use 24-hour time"),isOn:$opt.menuBarUse24HourTime)
+                        .disabled(!opt.menuBarShowTime || opt.menuBarShowAMPM)
                     LabeledContent(indicatorTitle) {
                         MenuBarIndicatorPicker(title:indicatorTitle,persian:opt.fa,sample:sample,
                                                selection:$opt.menuBarAgendaIndicator)

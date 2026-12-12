@@ -179,6 +179,7 @@ struct StandardTimeZone: Identifiable, Hashable {
     @Published var menuBarDateFormat: MenuBarDateFormat { didSet { save(menuBarDateFormat.rawValue,"menuBarDateFormat") } }
     @Published var menuBarShowTime: Bool { didSet { save(menuBarShowTime,"menuBarShowTime") } }
     @Published var menuBarShowAMPM: Bool { didSet { save(menuBarShowAMPM,"menuBarShowAMPM") } }
+    @Published var menuBarUse24HourTime: Bool { didSet { save(menuBarUse24HourTime,"menuBarUse24HourTime") } }
     @Published var menuBarAgendaIndicator: MenuBarAgendaIndicator { didSet { save(menuBarAgendaIndicator.rawValue,"menuBarAgendaIndicator") } }
     @Published var countdownColor: CountdownColor { didSet { save(countdownColor.rawValue,"countdownColor") } }
     @Published var darkCountdownCard: Bool { didSet { save(darkCountdownCard,"darkCountdownCard") } }
@@ -239,6 +240,7 @@ struct StandardTimeZone: Identifiable, Hashable {
         menuBarDateFormat = checkpoint ? .day : d.string(forKey:"menuBarDateFormat").flatMap(MenuBarDateFormat.init(rawValue:)) ?? .day
         menuBarShowTime = !checkpoint && d.bool(forKey:"menuBarShowTime")
         menuBarShowAMPM = checkpoint || (d.object(forKey:"menuBarShowAMPM") as? Bool ?? true)
+        menuBarUse24HourTime = !checkpoint && (d.object(forKey:"menuBarUse24HourTime") as? Bool ?? true)
         menuBarAgendaIndicator = checkpoint ? .doubleDot : d.string(forKey:"menuBarAgendaIndicator").flatMap(MenuBarAgendaIndicator.init(rawValue:)) ?? .doubleDot
         countdownColor = checkpoint ? .cobalt : d.string(forKey:"countdownColor").flatMap(CountdownColor.init(rawValue:)) ?? .cobalt
         darkCountdownCard = !checkpoint && d.bool(forKey:"darkCountdownCard")
@@ -330,14 +332,14 @@ struct StandardTimeZone: Identifiable, Hashable {
     }
     var today: CivilDay { checkpoint ? CivilDay(2026,11,30) : CivilDay(Date(),zone:zone) }
     var primary: Calendar.Identifier { persianPrimary ? .persian : .gregorian }
-    var menuBarDate: String { menuBarDateFormat.display(today,primary:primary) }
+    var menuBarDate: String { menuBarDateFormat.display(today,primary:primary,persian:fa) }
     func menuBarDisplay(now: Date = Date()) -> String {
         guard menuBarShowTime else { return menuBarDate }
         let fmt = DateFormatter()
-        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.locale = Locale(identifier: fa ? "fa_IR" : "en_US_POSIX")
         fmt.timeZone = zone
-        fmt.dateFormat = menuBarShowAMPM ? "h:mm a" : "HH:mm"
-        return "\(menuBarDate) \(fmt.string(from: now))"
+        fmt.dateFormat = menuBarShowAMPM ? "h:mm a" : (menuBarUse24HourTime ? "HH:mm" : "h:mm")
+        return "\(menuBarDate)   \(fmt.string(from: now)) " // Extra spaces to avoid truncation in the menu bar. TODO: add some kind of ellipsis or truncation indicator instead of spaces here.
     }
 }
 

@@ -2,6 +2,26 @@
 
 ---
 
+## 1.15.1 (build 89) — 2026-12-12
+
+### Added
+
+- Added **Use 24-hour time** toggle under **Show AM/PM in menu bar** so turning both off displays 12-hour time without AM/PM (e.g. `5:30`).
+
+### Modified
+
+- Menu bar date and time text now follows the app language (English when set to EN, Persian digits and names otherwise), with extra spacing between the date and time.
+- Hidden the 4 US/UK/Canada-specific date formats (`MM/dd/yyyy`, `EEE, MMM d`, `dd/MM/yyyy`, `MMM d, yyyy`) when the primary calendar is Persian.
+- Menu bar **Date format** picker now uses `2026/11/20` as the sample date so `MM/dd/yyyy` (`11/20/2026`) and `dd/MM/yyyy` (`20/11/2026`) are clearly distinguishable.
+- Gregorian month grids in both the menu bar popup and desktop widgets now start on **Monday** on the left (`M T W T F S S`, left-to-right).
+- Widget month grids now color primary and secondary day numbers independently by calendar: in Gregorian mode, primary numbers are red only for regional/Gregorian holidays, while secondary Persian numbers are red for Persian Fridays and Iranian holidays (and vice versa in Persian mode).
+
+### Removed
+
+- No removals.
+
+---
+
 ## 1.15.0 (build 88) — 2026-12-12
 
 ### Added

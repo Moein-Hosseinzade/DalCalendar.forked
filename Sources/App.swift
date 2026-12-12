@@ -108,6 +108,7 @@ import CoreText
         }
         statusPreferences = options.$menuBarDateFormat.combineLatest(options.$persianPrimary,options.$timeZoneID,options.$menuBarAgendaIndicator)
             .combineLatest(options.$language,options.$menuBarShowTime,options.$menuBarShowAMPM)
+            .combineLatest(options.$menuBarUse24HourTime)
             .dropFirst()
             .sink { [weak self] _ in
                 // Published properties emit before assignment.

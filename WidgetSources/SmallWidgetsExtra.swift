@@ -28,7 +28,7 @@ struct MiniMonthGridSmallView: View {
             let activeMonth = today.parts(primary).month ?? 1
             let headers = primary == .persian
                 ? ["ج", "پ", "چ", "س", "د", "ی", "ش"]
-                : ["S", "M", "T", "W", "T", "F", "S"]
+                : ["M", "T", "W", "T", "F", "S", "S"]
             let raw = today.grid(primary)
             let weekRows: [[CivilDay]] = stride(from: 0, to: raw.count, by: 7).map { idx in
                 let slice = Array(raw[idx..<min(idx + 7, raw.count)])
