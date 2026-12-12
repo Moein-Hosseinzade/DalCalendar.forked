@@ -2,6 +2,22 @@
 
 ---
 
+## 1.15.3 (build 91) — 2026-12-12
+
+### Added
+
+- No additions.
+
+### Modified
+
+- Fixed the full-date menu bar format (`MenuBarDateFormat.fullDate`) to display in English (e.g. `Friday 29 Aban 1405`) when the app language is English, while keeping `جمعه ۲۹ آبان ۱۴۰۵` in Persian.
+
+### Removed
+
+- No removals.
+
+---
+
 ## 1.15.2 (build 90) — 2026-12-12
 
 ### Added

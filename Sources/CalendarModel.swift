@@ -107,6 +107,12 @@ enum MenuBarDateFormat: String, CaseIterable, Codable {
             let detail = self == .weekdayDay ? day : monthAndDay(date,calendar:primary,fa:fa)
             return "\(weekday) \(detail)"
         case .fullDate:
+            if primary == .persian && !fa {
+                let weekdays = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
+                let weekday = weekdays[parts.weekday!-1]
+                let month = monthName(parts.month!, calendar: .persian, fa: false)
+                return "\(weekday) \(day) \(month) \(parts.year!)"
+            }
             return date.todayLabel(primary,locale:Locale(identifier: fa ? "fa_IR" : "en_US"))
         case .bothCalendars:
             let secondary: Calendar.Identifier = isPersianCal ? .gregorian : .persian
