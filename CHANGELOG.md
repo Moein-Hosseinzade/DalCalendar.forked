@@ -2,6 +2,22 @@
 
 ---
 
+## 1.16.1 (build 93) — 2026-12-13
+
+### Added
+
+- No additions.
+
+### Modified
+
+- Refined the Search window with the same frosted background as the calendar popup, four equal-width circular checkbox filters, and a close button to the right of the search field. Results keep their compact row style and show a right-pointing chevron on the right edge.
+
+### Removed
+
+- No removals.
+
+---
+
 ## 1.16.0 (build 92) — 2026-12-13
 
 ### Added

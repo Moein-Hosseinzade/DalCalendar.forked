@@ -107,6 +107,7 @@ private struct CalendarSearchView: View {
     @ObservedObject var opt: Options
     @ObservedObject var agenda: Agenda
     @ObservedObject private var sync = AppleCalendarSync.shared
+    @Environment(\.colorScheme) private var colorScheme
     @FocusState private var fieldFocused: Bool
     @State private var query = ""
     @State private var filters = Set(AgendaSearchCategory.allCases)
@@ -116,6 +117,8 @@ private struct CalendarSearchView: View {
     @State private var observanceResults: (ObservanceRequest, [AgendaSearchResult])?
     let selectDay: (CivilDay) -> Void
     let onClose: () -> Void
+    private let searchBlue = Color(red:0.04,green:0.35,blue:0.86)
+    private var direction: LayoutDirection { opt.fa ? .rightToLeft : .leftToRight }
 
     init(opt: Options, agenda: Agenda, selectDay: @escaping (CivilDay) -> Void, onClose: @escaping () -> Void) {
         self.opt = opt
@@ -131,7 +134,7 @@ private struct CalendarSearchView: View {
         let observances = ObservanceRequest(range:range,categories:Set(OccasionCategory.allCases.filter { opt.shows($0) }),regions:opt.regions)
         let results = searchResults(events:events,observances:observances)
         return VStack(spacing:10) {
-            searchField
+            searchBar
             filterBar
             Divider().opacity(0.65)
             resultsPane(results,loading:(!events.calendarIDs.isEmpty && appleResults?.0 != events && filters.contains(.event))
@@ -140,7 +143,7 @@ private struct CalendarSearchView: View {
         .padding(12)
         .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.top)
         .font(vaz(12))
-        .environment(\.layoutDirection,opt.fa ? .rightToLeft : .leftToRight)
+        .environment(\.layoutDirection,direction)
         .defaultFocus($fieldFocused,true)
         .onExitCommand(perform:onClose)
         .onChange(of:query) { highlighted = nil }
@@ -174,6 +177,24 @@ private struct CalendarSearchView: View {
                                     defaultSkip:agenda.defaultSkip)
     }
 
+    private var searchBar: some View {
+        HStack(spacing:8) {
+            searchField.environment(\.layoutDirection,direction)
+            Button(action:onClose) {
+                Image(systemName:"xmark")
+                    .font(.system(size:12,weight:.semibold))
+                    .frame(width:36,height:36)
+                    .background(.white.opacity(colorScheme == .dark ? 0.09 : 0.30),in:RoundedRectangle(cornerRadius:9))
+                    .overlay { RoundedRectangle(cornerRadius:9).strokeBorder(.white.opacity(0.22),lineWidth:1) }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(opt.t("بستن پنجرهٔ جست‌وجو","Close search window"))
+            .help(opt.t("بستن پنجرهٔ جست‌وجو (Esc)","Close search window (Esc)"))
+        }
+        .environment(\.layoutDirection,.leftToRight)
+    }
+
     private var searchField: some View {
         HStack(spacing:8) {
             Image(systemName:"magnifyingglass")
@@ -204,16 +225,16 @@ private struct CalendarSearchView: View {
         }
         .padding(.horizontal,10)
         .frame(height:42)
-        .background(.primary.opacity(0.07),in:RoundedRectangle(cornerRadius:10))
+        .background(.white.opacity(colorScheme == .dark ? 0.08 : 0.24),in:RoundedRectangle(cornerRadius:10))
         .overlay {
             RoundedRectangle(cornerRadius:10)
-                .strokeBorder(fieldFocused ? Color.accentColor.opacity(0.7) : Color.primary.opacity(0.13),lineWidth:1)
+                .strokeBorder(fieldFocused ? searchBlue : Color.primary.opacity(0.16),lineWidth:fieldFocused ? 1.3 : 1)
                 .allowsHitTesting(false)
         }
     }
 
     private var filterBar: some View {
-        HStack(spacing:5) {
+        HStack(spacing:6) {
             let all = Set(AgendaSearchCategory.allCases)
             filter(opt.t("همه","All"),enabled:Binding(get:{ filters == all },set:{ filters = $0 ? all : [] }))
             ForEach(AgendaSearchCategory.allCases,id:\.self) { category in
@@ -221,28 +242,12 @@ private struct CalendarSearchView: View {
                     if checked { filters.insert(category) } else { filters.remove(category) }
                 }))
             }
-            Spacer(minLength:2)
-            Button(action:onClose) {
-                Image(systemName:"xmark")
-                    .font(.system(size:10,weight:.semibold))
-                    .frame(width:26,height:25)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.roundedRectangle(radius:7))
-            .accessibilityLabel(opt.t("بستن پنجرهٔ جست‌وجو","Close search window"))
-            .help(opt.t("بستن پنجرهٔ جست‌وجو (Esc)","Close search window (Esc)"))
         }
+        .toggleStyle(CircularSearchFilterStyle(tint:searchBlue))
     }
 
     private func filter(_ name: String, enabled: Binding<Bool>) -> some View {
         Toggle(isOn:enabled) { Text(name).lineLimit(1) }
-            .toggleStyle(.checkbox)
-            .controlSize(.small)
-            .padding(.horizontal,6)
-            .frame(height:26)
-            .background(enabled.wrappedValue ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.055),
-                        in:RoundedRectangle(cornerRadius:7))
     }
 
     private func resultsPane(_ results: [AgendaSearchResult], loading: Bool) -> some View {
@@ -281,29 +286,70 @@ private struct CalendarSearchView: View {
             selectDay(result.day)
         } label:{
             HStack(spacing:9) {
-                Image(systemName:result.completed ? "checkmark.square.fill" : result.category.symbol)
-                    .font(.system(size:13,weight:.semibold))
-                    .foregroundStyle(result.category.color)
-                    .frame(width:31,height:31)
-                    .background(result.category.color.opacity(0.14),in:RoundedRectangle(cornerRadius:8))
-                    .accessibilityHidden(true)
-                VStack(alignment:.leading,spacing:1) {
-                    Text(title).font(vaz(13,bold:true)).lineLimit(2)
-                    Text("\(type) · \(date)").font(vaz(11)).foregroundStyle(.secondary).lineLimit(1)
+                HStack(spacing:9) {
+                    Image(systemName:result.completed ? "checkmark.square.fill" : result.category.symbol)
+                        .font(.system(size:13,weight:.semibold))
+                        .foregroundStyle(result.category.color)
+                        .frame(width:31,height:31)
+                        .background(result.category.color.opacity(0.14),in:RoundedRectangle(cornerRadius:8))
+                        .accessibilityHidden(true)
+                    VStack(alignment:.leading,spacing:1) {
+                        Text(title).font(vaz(13,bold:true)).lineLimit(2)
+                        Text("\(type) · \(date)").font(vaz(11)).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength:4)
                 }
-                Spacer(minLength:4)
-                Image(systemName:"chevron.forward")
+                .environment(\.layoutDirection,direction)
+                Image(systemName:"chevron.right")
                     .font(.system(size:9,weight:.semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal,8).padding(.vertical,6)
             .frame(maxWidth:.infinity,alignment:.leading)
+            .environment(\.layoutDirection,.leftToRight)
             .contentShape(Rectangle())
         }
         .buttonStyle(SearchRowStyle(selected:highlighted == result.id))
         .accessibilityLabel("\(title), \(type), \(date)")
         .accessibilityHint(opt.t("نمایش این روز در تقویم","Show this day in the calendar"))
+    }
+}
+
+private struct CircularSearchFilterStyle: ToggleStyle {
+    let tint: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label:{
+            HStack(spacing:5) {
+                ZStack {
+                    if configuration.isOn {
+                        Circle().fill(tint)
+                        Image(systemName:"checkmark")
+                            .font(.system(size:8,weight:.bold))
+                            .foregroundStyle(.white)
+                    } else {
+                        Circle().strokeBorder(.secondary,lineWidth:1.2)
+                    }
+                }
+                .frame(width:15,height:15)
+                .accessibilityHidden(true)
+                configuration.label
+                    .font(vaz(11.5,bold:configuration.isOn))
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal,4)
+            .frame(minWidth:0,maxWidth:.infinity)
+            .frame(height:33)
+            .background(configuration.isOn ? tint.opacity(0.16) : .white.opacity(0.15),in:RoundedRectangle(cornerRadius:10))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Toggle(isOn:configuration.$isOn) { configuration.label }.toggleStyle(.checkbox)
+        }
     }
 }
 
