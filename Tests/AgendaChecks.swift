@@ -1,7 +1,38 @@
 import Foundation
 
 @main struct AgendaChecks {
+    static func checkSearch() {
+        let today = CivilDay(2026,12,13)
+        let zone = TimeZone(secondsFromGMT:14 * 3600)!
+        let farPast = CivilDay(2008,6,1)
+        let series = AgendaItem(title:"کار تیمی",date:today.adding(-2),rule:RepeatRule(
+            unit:.daily,zoneID:"UTC",excluded:[today],completed:[today.adding(1)]))
+        let oneOff = AgendaItem(title:"کار شخصی",date:farPast,done:true)
+        let timed = AgendaItem(kind:.event,title:"کار گروهی",date:today,start:today.noon)
+        let link = AppleLink(kind:.event,identifier:"occurrence",occurrenceStart:nil,calendarID:"work",calendarTitle:"Work",
+                             sourceTitle:"Mac",locked:false,duration:nil,span:1,colorHex:nil,recurring:true,seriesIdentifier:"series")
+        let apple = AgendaItem(kind:.event,title:"Team meeting",date:today,apple:link)
+        let external = [-3, 2, 9].map { AgendaSearchResult(item:apple,day:today.adding($0)) }
+        let range = AgendaSearch.dateRange(around:today)
+        let holidays = AgendaSearch.observances(in:range,categories:[.cultural],regions:["US"])
+        func search(_ query: String, _ categories: Set<AgendaSearchCategory> = Set(AgendaSearchCategory.allCases)) -> [AgendaSearchResult] {
+            AgendaSearch.results(query:query,categories:categories,today:today,zone:zone,local:[series,oneOff,timed],
+                                 external:external,observances:holidays,defaultSkip:false)
+        }
+        precondition(search("  ").isEmpty && search("كار",[]).isEmpty)
+        precondition(search("كار تیمي").map(\.day) == [today.adding(1)])
+        precondition(search("كار",[.task]).map(\.day) == [today.adding(1),farPast])
+        precondition(search("كار",[.task]).allSatisfy(\.completed))
+        precondition(search("گروهي",[.event]).map(\.day) == [today.adding(1)])
+        precondition(search("TEAM MEETING").map(\.day) == [today.adding(2)])
+        precondition(search("yalda",[.observance]).count == 1)
+        precondition(search("يلدا").map(\.day) == search("yalda").map(\.day))
+        precondition(search("Thanksgiving").map(\.day) == [CivilDay(2026,11,26)])
+        precondition(search("Eid al-Fitr").isEmpty)
+    }
+
     @MainActor static func main() throws {
+        checkSearch()
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at:dir) }
         let url = dir.appendingPathComponent("items.json")

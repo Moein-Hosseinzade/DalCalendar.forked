@@ -8,7 +8,7 @@ See what’s on today, plan a recurring task, or convert a date without opening 
 
 *Product mockup based on the DalCalendar interface.*
 
-**Version 1.15.3 · build 91**
+**Version 1.16.0 · build 92**
 
 The macOS app requires **macOS 27 or later** on an **Apple silicon Mac**.
 
@@ -34,11 +34,13 @@ See the [Windows changelog](windows/CHANGELOG.md) for Windows version and build 
 
 - **Cross out past days.** In **Settings → General → Calendar popup**, turn on **Cross out past days** to mark past dates in the displayed month and hide today’s yellow circle in the menu bar popup. This setting is off by default.
 - **Open and close the popup.** Left-click the menu-bar date to open the translucent calendar popup. By default, clicking elsewhere on the desktop leaves the popup open; click the menu-bar date again or press **Esc** to close it. Prefer auto-dismiss? Turn off **Keep popup open when clicking outside** in **Settings → General**.
-- **Quick menus.** Right-click (or Control-click) the menu-bar date—or click the **menu button** in the top-right corner of the calendar header—for **New Task or Event**, **Convert Date**, **Settings** (`⌘,`), **Check for Updates** / **Update Available**, **About**, and **Quit** (`⌘Q`).
+- **Quick menu.** Right-click (or Control-click) the menu-bar date for **New Task or Event**, **Convert Date**, **Settings** (`⌘,`), **Check for Updates** / **Update Available**, **About**, and **Quit** (`⌘Q`).
 - **Add on a specific day.** Select any day in the calendar grid and click **+** to create a task or event for that date.
 
 ## Browse dates and see what’s planned
 
+- **Search the calendar.** Click the magnifying glass in the popup. The focused search panel opens beside it, and the results refresh as you type. Use **Event**, **Task**, **Observances**, or **All** to filter titles, and use **×** inside the field to clear the text. Click any result to show that day's agenda. Both panels stay open when you click elsewhere. Press **Esc**, click **Close search window**, or click the magnifying glass again to close Search.
+- **Search coverage.** Search includes all dated one-off local items, completed tasks, enabled Apple Reminders lists, and observances and regional holidays visible in the popup. Search looks one year back and one year ahead for Apple Calendar events, local repeats, and observances. Repeating results show the next occurrence when available or the most recent one in that range. Search matches observance titles in either Persian or English.
 - **Two calendars in one grid.** Make **Persian (Solar Hijri)** or **Gregorian** primary, and show or hide the matching date in the other calendar. Browse months with the chevron buttons or use **keyboard navigation** while the popup is active: **Left / Right** arrows step day by day across months, **Up / Down** arrows move week by week in the same weekday column across months, and **Return / Enter** (or clicking the header date) jumps back to today.
 - **Agenda at a glance.** Select any day to see its items, automatically sorted as **all-day events → timed events (by start time) → unchecked tasks → checked tasks**. Under each grid cell, a **blue dot** means there is an event and an **amber dot** means there is an unchecked task (days with both show both dots). Completing the last unchecked task hides the amber dot. Event rows and macOS Reminders display their real calendar/list colors.
 - **Today, overdue, tomorrow, and overflow scrolling.** When viewing today, glance at **Tomorrow**’s agenda and expand **Overdue** to review older unchecked local tasks and macOS Reminders. Click any item to edit it, or click a task’s circle to check or uncheck it. When more than 9 items are visible, the agenda scrolls cleanly with a centered bottom indicator triangle that flips upward once you reach the end.
@@ -97,7 +99,7 @@ DalCalendar includes **31 native macOS widgets** across **Small**, **Medium**, *
 
 ## Convert a date
 
-Open **Convert Date** from the menu-bar right-click menu or the calendar header menu. Type a date as **year/month/day** (using `/`, `-`, or `.` and ASCII, Persian, or Arabic digits) or click **Pick date**. The **From** and **To** cards show the conversion direction; click the **swap** button to reverse calendars while keeping the exact same day, then click **Copy** to copy the formatted result to your clipboard.
+Open **Convert Date** from the menu-bar right-click menu. Type a date as **year/month/day** (using `/`, `-`, or `.` and ASCII, Persian, or Arabic digits) or click **Pick date**. Use **Swap** to reverse calendars while keeping the exact same day, then click **Copy** to copy the formatted result to your clipboard.
 
 ## Sync, back up, export, and updates
 

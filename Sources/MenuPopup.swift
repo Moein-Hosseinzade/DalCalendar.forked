@@ -45,20 +45,22 @@ final class PopupGlass: NSVisualEffectView {
         guard body.width > pointerHeight, body.height > pointerHeight else { return }
         let path = NSBezierPath()
         let tip = NSBezierPath()
-        switch pointerEdge {
-        case .maxX:
+        switch (pointerHeight, pointerEdge) {
+        case (0, _):
+            path.appendRoundedRect(body,xRadius:17,yRadius:17)
+        case (_, .maxX):
             let right = body.maxX - pointerHeight
             path.appendRoundedRect(NSRect(x:body.minX,y:body.minY,width:right-body.minX,height:body.height),xRadius:17,yRadius:17)
             tip.move(to:NSPoint(x:right-1,y:pointerOffset-10))
             tip.line(to:NSPoint(x:body.maxX,y:pointerOffset))
             tip.line(to:NSPoint(x:right-1,y:pointerOffset+10))
-        case .minX:
+        case (_, .minX):
             let left = body.minX + pointerHeight
             path.appendRoundedRect(NSRect(x:left,y:body.minY,width:body.maxX-left,height:body.height),xRadius:17,yRadius:17)
             tip.move(to:NSPoint(x:left+1,y:pointerOffset-10))
             tip.line(to:NSPoint(x:body.minX,y:pointerOffset))
             tip.line(to:NSPoint(x:left+1,y:pointerOffset+10))
-        case .minY:
+        case (_, .minY):
             let bottom = body.minY + pointerHeight
             path.appendRoundedRect(NSRect(x:body.minX,y:bottom,width:body.width,height:body.maxY-bottom),xRadius:17,yRadius:17)
             tip.move(to:NSPoint(x:pointerOffset-10,y:bottom+1))
@@ -71,7 +73,7 @@ final class PopupGlass: NSVisualEffectView {
             tip.line(to:NSPoint(x:pointerOffset,y:body.maxY))
             tip.line(to:NSPoint(x:pointerOffset+10,y:top-1))
         }
-        tip.close()
+        if pointerHeight > 0 { tip.close() }
         maskImage = NSImage(size:maskSize,flipped:false) { _ in
             NSColor.white.setFill()
             path.fill()
@@ -90,6 +92,7 @@ private final class MenuPopupViewport: NSView {
     private let glass = PopupGlass()
     private let heightTransition = WindowHeightTransition()
     private var hostedController: NSViewController?
+    private var searchPanel: CalendarSearchPanel?
     private weak var anchor: NSStatusBarButton?
     private var escapeHotKey: EventHotKeyRef?
     private var escapeHandler: EventHandlerRef?
@@ -126,16 +129,20 @@ private final class MenuPopupViewport: NSView {
         return window.convertToScreen(anchor.convert(anchor.bounds,to:nil))
     }
 
-    private func placement(for button: NSStatusBarButton) -> MenuPopupPlacement? {
-        guard let bar = button.window, let rect = anchorBounds else { return nil }
-        guard let screen = NSScreen.screens.first(where:{ $0.frame.contains(CGPoint(x:rect.midX,y:rect.midY)) }) ?? bar.screen else { return nil }
+    private var anchorScreen: NSScreen? {
+        guard let rect = anchorBounds else { return nil }
+        return NSScreen.screens.first(where:{ $0.frame.contains(CGPoint(x:rect.midX,y:rect.midY)) }) ?? anchor?.window?.screen
+    }
+
+    private var placement: MenuPopupPlacement? {
+        guard let rect = anchorBounds, let screen = anchorScreen else { return nil }
         return MenuPopupPlacement(button:rect,visible:screen.visibleFrame,scale:screen.backingScaleFactor)
     }
 
     func present(at button: NSStatusBarButton, keepOpen: Bool = true, content: (CGFloat) -> CalendarPanel) {
         self.keepOpen = keepOpen
         anchor = button
-        guard let p = placement(for:button) else { anchor = nil; return }
+        guard let p = placement else { anchor = nil; return }
         let limit = p.availableHeight - p.pointerHeight
         // Measure the natural height before presentation, then pin the top on every resize.
         let calendar = content(limit).fixedSize(horizontal:false,vertical:true)
@@ -144,16 +151,7 @@ private final class MenuPopupViewport: NSView {
             ScrollView { calendar }.frame(height:limit)
         }.frame(maxHeight:limit).fixedSize(horizontal:false,vertical:true)
         let view = bounded.onGeometryChange(for:CGSize.self) { $0.size } action:{ [weak self] size in
-            guard let self, let hosted = self.hostedController?.view, self.isVisible else { return }
-            let target = p.frame(for:size)
-            hosted.setFrameSize(CGSize(width:target.width,height:size.height))
-            self.heightTransition.resize(from:self.frame.height,to:target.height) { [weak self] height in
-                guard let self else { return }
-                let frame = p.frame(target,atHeight:height)
-                guard self.frame != frame else { return }
-                self.setFrame(frame,display:false)
-                self.glass.updateShape()
-            }
+            self?.resizeCalendar(to:size)
         }
         let host = NSHostingController(rootView:view)
         host.sizingOptions = []
@@ -178,6 +176,48 @@ private final class MenuPopupViewport: NSView {
         makeKeyAndOrderFront(nil)
         registerEscape()
         installKeyMonitor()
+        updateOutsideClickMonitors()
+    }
+
+    private func resizeCalendar(to size: CGSize, animated: Bool = true) {
+        guard isVisible, let p = placement, let hosted = hostedController?.view else { return }
+        let target = p.frame(for:size)
+        hosted.setFrameSize(CGSize(width:target.width,height:size.height))
+        let apply: (CGFloat) -> Void = { [weak self] height in
+            guard let self else { return }
+            let frame = p.frame(target,atHeight:height)
+            guard self.frame != frame else { return }
+            self.setFrame(frame,display:false)
+            self.glass.pointerOffset = p.pointerX(in:frame)
+            self.glass.updateShape()
+            self.searchPanel?.place(beside:frame,visible:p.visible)
+        }
+        if animated {
+            heightTransition.resize(from:frame.height,to:target.height,apply:apply)
+        } else {
+            heightTransition.cancel()
+            apply(target.height)
+        }
+    }
+
+    func toggleSearch(options: Options, agenda: Agenda, selection: CalendarSelection) {
+        if searchPanel != nil { closeSearch(); return }
+        guard isVisible, let screen = anchorScreen else { return }
+        let panel = CalendarSearchPanel(options:options,agenda:agenda,selection:selection) { [weak self] in
+            self?.closeSearch()
+        }
+        searchPanel = panel
+        updateOutsideClickMonitors()
+        panel.place(beside:frame,visible:screen.visibleFrame)
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    private func closeSearch() {
+        guard let panel = searchPanel else { return }
+        let wasKey = panel.isKeyWindow
+        searchPanel = nil
+        panel.close()
+        if wasKey && isVisible { makeKey() }
         updateOutsideClickMonitors()
     }
 
@@ -209,7 +249,7 @@ private final class MenuPopupViewport: NSView {
 
     private func updateOutsideClickMonitors() {
         removeOutsideClickMonitors()
-        guard isVisible, !keepOpen else { return }
+        guard isVisible, !keepOpen, searchPanel == nil else { return }
         let mask: NSEvent.EventTypeMask = [.leftMouseDown,.rightMouseDown,.otherMouseDown]
         globalClickMonitor = NSEvent.addGlobalMonitorForEvents(matching:mask) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -260,7 +300,7 @@ private final class MenuPopupViewport: NSView {
             return MainActor.assumeIsolated {
                 guard status == noErr, id.signature == MenuPopup.escapeID.signature,
                       id.id == MenuPopup.escapeID.id else { return OSStatus(eventNotHandledErr) }
-                Unmanaged<MenuPopup>.fromOpaque(info).takeUnretainedValue().dismiss()
+                Unmanaged<MenuPopup>.fromOpaque(info).takeUnretainedValue().escape()
                 return noErr
             }
         },1,&type,Unmanaged.passUnretained(self).toOpaque(),&escapeHandler)
@@ -281,9 +321,21 @@ private final class MenuPopupViewport: NSView {
         }
     }
 
-    @objc private func screenChanged() { if isVisible { dismiss() } }
-    override func cancelOperation(_ sender: Any?) { dismiss() }
+    @objc private func screenChanged() {
+        guard isVisible else { return }
+        guard let searchPanel else { dismiss(); return }
+        guard let screen = anchorScreen, let size = hostedController?.view.frame.size else { return }
+        resizeCalendar(to:size,animated:false)
+        searchPanel.place(beside:frame,visible:screen.visibleFrame)
+    }
+
+    private func escape() {
+        if searchPanel != nil { closeSearch() } else { dismiss() }
+    }
+
+    override func cancelOperation(_ sender: Any?) { escape() }
     func dismiss() {
+        guard searchPanel == nil else { return }
         heightTransition.cancel()
         removeKeyMonitor()
         removeOutsideClickMonitors()

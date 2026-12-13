@@ -326,8 +326,11 @@ struct StandardTimeZone: Identifiable, Hashable {
     var fa: Bool { language == "fa" || (language == "system" && (Locale.preferredLanguages.first ?? "").hasPrefix("fa")) }
     func t(_ faText: String, _ en: String) -> String { fa ? faText : en }
     func shows(_ occasion: Occasion) -> Bool {
+        shows(occasion.category)
+    }
+    func shows(_ category: OccasionCategory) -> Bool {
         guard names else { return false }
-        switch occasion.category {
+        switch category {
         case .cultural: return cultural
         case .religious: return religious
         case .professions: return professions

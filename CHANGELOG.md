@@ -2,6 +2,22 @@
 
 ---
 
+## 1.16.0 (build 92) — 2026-12-13
+
+### Added
+
+- Added live calendar search with Event, Task, Observances, and All filters. Results include local items, completed tasks, enabled Apple Calendar and Reminders sources, and visible observances in Persian and English.
+
+### Modified
+
+- A search result selects its date in the popup and loads that day's agenda. Search and the popup stay open together until Search is closed or Escape is pressed.
+
+### Removed
+
+- Removed the calendar header menu. Its commands are available by right-clicking or Control-clicking the menu-bar date.
+
+---
+
 ## 1.15.3 (build 91) — 2026-12-12
 
 ### Added

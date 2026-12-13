@@ -329,3 +329,37 @@ func regionalHolidays(_ d: CivilDay, regions: Set<String>) -> [RegionalHoliday] 
         return .init(region:region,fa:name.0,en:name.1)
     }
 }
+
+func normalizeSearchText(_ text: String) -> String {
+    let folded = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+    var out = String()
+    out.reserveCapacity(folded.count)
+    var lastWasSpace = true
+    for scalar in folded.unicodeScalars {
+        switch scalar.value {
+        case 0x0622, 0x0623, 0x0625, 0x0671: // Alef with Madda/Hamza/Wasla -> plain Alef
+            out.unicodeScalars.append(UnicodeScalar(0x0627)!)
+            lastWasSpace = false
+        case 0x064A, 0x0649: // Arabic Yeh / Alef Maksura -> Persian Yeh
+            out.unicodeScalars.append(UnicodeScalar(0x06CC)!)
+            lastWasSpace = false
+        case 0x0643: // Arabic Kaf -> Persian Kaf
+            out.unicodeScalars.append(UnicodeScalar(0x06A9)!)
+            lastWasSpace = false
+        case 0x0629, 0x06C0: // Teh Marbuta / Heh with Yeh above -> Heh
+            out.unicodeScalars.append(UnicodeScalar(0x0647)!)
+            lastWasSpace = false
+        case 0x200C, 0x200D, 0x0640: // ZWNJ, ZWJ, Tatweel -> treat as word boundary space
+            if !lastWasSpace { out.append(" "); lastWasSpace = true }
+        default:
+            if CharacterSet.alphanumerics.contains(scalar) {
+                out.unicodeScalars.append(scalar)
+                lastWasSpace = false
+            } else if !lastWasSpace {
+                out.append(" ")
+                lastWasSpace = true
+            }
+        }
+    }
+    return out.trimmingCharacters(in: .whitespaces)
+}

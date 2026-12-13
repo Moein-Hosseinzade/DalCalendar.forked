@@ -18,6 +18,7 @@ struct AppleLink: Codable, Equatable {
     var hasCustomRecurrence: Bool = false
     var customRecurrenceEn: String? = nil
     var customRecurrenceFa: String? = nil
+    var seriesIdentifier: String? = nil
 
     var displayName: String {
         let source = sourceTitle.trimmingCharacters(in:.whitespacesAndNewlines)
@@ -103,12 +104,19 @@ protocol AppleStoreBackend: AnyObject {
     func requestAccess(for kind: ItemKind) async throws -> Bool
     func calendars(for kind: ItemKind) -> [AppleCalendarInfo]
     func fetchEvents(calendarIDs: Set<String>, ranges: [(Date, Date)]) -> [AgendaItem]
+    func fetchSearchEvents(calendarIDs: Set<String>, range: (Date, Date)) async -> [AgendaItem]
     func fetchReminders(calendarIDs: Set<String>) async -> [AgendaItem]
     func createItem(_ item: AgendaItem, calendarID: String) throws
     func updateItem(_ item: AgendaItem, future: Bool, updateRecurrence: Bool) throws
     func deleteItem(_ item: AgendaItem, future: Bool) throws
     func toggleReminder(_ item: AgendaItem) throws
     func observeChanges(_ handler: @escaping @MainActor () -> Void) -> AnyObject?
+}
+
+extension AppleStoreBackend {
+    func fetchSearchEvents(calendarIDs: Set<String>, range: (Date, Date)) async -> [AgendaItem] {
+        fetchEvents(calendarIDs:calendarIDs,ranges:[range])
+    }
 }
 
 @MainActor
@@ -152,6 +160,14 @@ final class LiveEventKitBackend: AppleStoreBackend {
     }
 
     func fetchEvents(calendarIDs: Set<String>, ranges: [(Date, Date)]) -> [AgendaItem] {
+        Self.fetchEvents(in:store,calendarIDs:calendarIDs,ranges:ranges)
+    }
+
+    @concurrent func fetchSearchEvents(calendarIDs: Set<String>, range: (Date, Date)) async -> [AgendaItem] {
+        Self.fetchEvents(in:EKEventStore(),calendarIDs:calendarIDs,ranges:[range])
+    }
+
+    private nonisolated static func fetchEvents(in store: EKEventStore, calendarIDs: Set<String>, ranges: [(Date, Date)]) -> [AgendaItem] {
         guard !calendarIDs.isEmpty else { return [] }
         let selected = store.calendars(for:.event).filter { calendarIDs.contains($0.calendarIdentifier) }
         guard !selected.isEmpty else { return [] }
@@ -324,7 +340,7 @@ final class LiveEventKitBackend: AppleStoreBackend {
         }
     }
 
-    static func hasCustomRecurrence(_ rules: [EKRecurrenceRule]?, startDate: Date? = nil) -> Bool {
+    nonisolated static func hasCustomRecurrence(_ rules: [EKRecurrenceRule]?, startDate: Date? = nil) -> Bool {
         guard let rules, !rules.isEmpty else { return false }
         if rules.count > 1 { return true }
         let r = rules[0]
@@ -359,7 +375,7 @@ final class LiveEventKitBackend: AppleStoreBackend {
         return false
     }
 
-    static func customRecurrenceDescriptions(_ rules: [EKRecurrenceRule]?) -> (en: String, fa: String)? {
+    nonisolated static func customRecurrenceDescriptions(_ rules: [EKRecurrenceRule]?) -> (en: String, fa: String)? {
         guard let rules, !rules.isEmpty else { return nil }
         if rules.count > 1 {
             return ("Combined (\(rules.count) rules)", "الگوی ترکیبی (\(digits(rules.count)) شرط)")
@@ -451,7 +467,7 @@ final class LiveEventKitBackend: AppleStoreBackend {
         return (partsEn.joined(separator: ", "), partsFa.joined(separator: " · "))
     }
 
-    static func repeatRule(from rules: [EKRecurrenceRule]?) -> RepeatRule? {
+    nonisolated static func repeatRule(from rules: [EKRecurrenceRule]?) -> RepeatRule? {
         guard let first = rules?.first else { return nil }
         let unit: RepeatUnit
         switch first.frequency {
@@ -494,7 +510,7 @@ final class LiveEventKitBackend: AppleStoreBackend {
         reminder.dueDateComponents = due
     }
 
-    private static func agendaItem(from event: EKEvent) -> AgendaItem {
+    private nonisolated static func agendaItem(from event: EKEvent) -> AgendaItem {
         let cal = event.calendar
         let day: CivilDay
         let start: Date?
@@ -529,7 +545,8 @@ final class LiveEventKitBackend: AppleStoreBackend {
             recurring: event.hasRecurrenceRules,
             hasCustomRecurrence: isCustom,
             customRecurrenceEn: customDesc?.en,
-            customRecurrenceFa: customDesc?.fa
+            customRecurrenceFa: customDesc?.fa,
+            seriesIdentifier: event.occurrenceDate != nil || event.hasRecurrenceRules ? event.calendarItemExternalIdentifier ?? identifier : nil
         )
         let stableKey = "event|" + identifier + "|" + String(Int(event.startDate.timeIntervalSinceReferenceDate))
         return AgendaItem(
@@ -583,7 +600,7 @@ final class LiveEventKitBackend: AppleStoreBackend {
         )
     }
 
-    static func hexColor(_ cgColor: CGColor?) -> UInt32? {
+    nonisolated static func hexColor(_ cgColor: CGColor?) -> UInt32? {
         guard let cgColor, let rgb = NSColor(cgColor:cgColor)?.usingColorSpace(.sRGB) else { return nil }
         let r = UInt32(max(0, min(255, Int(round(rgb.redComponent * 255)))))
         let g = UInt32(max(0, min(255, Int(round(rgb.greenComponent * 255)))))
@@ -591,7 +608,7 @@ final class LiveEventKitBackend: AppleStoreBackend {
         return (r << 16) | (g << 8) | b
     }
 
-    static func deterministicUUID(_ key: String) -> UUID {
+    nonisolated static func deterministicUUID(_ key: String) -> UUID {
         let digest = Array(SHA256.hash(data:Data(key.utf8)))
         var bytes = Array(digest.prefix(16))
         bytes[6] = (bytes[6] & 0x0F) | 0x50
@@ -622,6 +639,7 @@ final class AppleCalendarSync: ObservableObject {
     @Published private(set) var eventCalendars: [AppleCalendarInfo] = []
     @Published private(set) var reminderLists: [AppleCalendarInfo] = []
     @Published private(set) var hiddenCalendarIDs: Set<String>
+    @Published private(set) var searchRevision = 0
     @Published var defaultEventCalendarID: String {
         didSet { defaults.set(defaultEventCalendarID, forKey:Self.defaultEventCalendarKey) }
     }
@@ -703,7 +721,9 @@ final class AppleCalendarSync: ObservableObject {
         }
         if storeObserver == nil {
             storeObserver = backend.observeChanges { [weak self] in
-                self?.scheduleRefresh(delay:.milliseconds(150))
+                guard let self else { return }
+                self.searchRevision &+= 1
+                self.scheduleRefresh(delay:.milliseconds(150))
             }
         }
         if activeObserver == nil {
@@ -813,6 +833,19 @@ final class AppleCalendarSync: ObservableObject {
         await refresh()
     }
 
+    var searchableCalendarIDs: Set<String> {
+        guard calendarsEnabled, calendarsAccess == .authorized else { return [] }
+        return Set(eventCalendars.map(\.id)).subtracting(hiddenCalendarIDs)
+    }
+
+    func eventsForSearch(in days: ClosedRange<CivilDay>) async -> [AgendaItem] {
+        let ids = searchableCalendarIDs
+        guard !ids.isEmpty else { return [] }
+        // The range is widened before fetching because event times use the app's display zone.
+        let range = (days.lowerBound.adding(-2).noon, days.upperBound.adding(2).noon)
+        return await backend.fetchSearchEvents(calendarIDs:ids,range:range)
+    }
+
     func refresh() async {
         calendarsAccess = backend.access(for:.event)
         remindersAccess = backend.access(for:.task)
@@ -840,9 +873,8 @@ final class AppleCalendarSync: ObservableObject {
         var combined: [AgendaItem] = []
 
         if calendarsEnabled && calendarsAccess == .authorized {
-            let visibleIDs = Set(eventCalendars.map(\.id).filter { !hiddenCalendarIDs.contains($0) })
             let ranges = Self.fetchRanges(anchor:anchorMonth, today:CivilDay(Date()))
-            combined += backend.fetchEvents(calendarIDs:visibleIDs, ranges:ranges)
+            combined += backend.fetchEvents(calendarIDs:searchableCalendarIDs, ranges:ranges)
         }
 
         if remindersEnabled && remindersAccess == .authorized {

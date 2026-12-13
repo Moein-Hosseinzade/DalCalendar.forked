@@ -36,6 +36,13 @@ private final class MockAppleBackend: AppleStoreBackend {
         }
     }
 
+    func fetchSearchEvents(calendarIDs: Set<String>, range: (Date, Date)) async -> [AgendaItem] {
+        fetchEvents(calendarIDs:calendarIDs,ranges:[range]).filter { item in
+            let date = item.start ?? item.date.noon
+            return range.0 <= date && date < range.1
+        }
+    }
+
     func fetchReminders(calendarIDs: Set<String>) async -> [AgendaItem] {
         reminders.filter { item in
             guard let id = item.apple?.calendarID else { return false }
@@ -173,6 +180,18 @@ private final class MockAppleBackend: AppleStoreBackend {
         await sync.refresh()
         precondition(agenda.on(today,CivilDay.utc).count == 2)
         precondition(!agenda.externalItems.contains(where:{ $0.title == "Public Holiday" }))
+
+        var remote = backend.events[0]
+        remote.id = UUID()
+        remote.title = "Distant event"
+        remote.date = today.adding(170)
+        remote.start = remote.date.noon
+        backend.events.append(remote)
+        let externalBeforeSearch = agenda.externalItems
+        let found = await sync.eventsForSearch(in:AgendaSearch.dateRange(around:today))
+        precondition(found.contains(where:{ $0.id == remote.id }))
+        precondition(!found.contains(where:{ $0.title == "Public Holiday" }))
+        precondition(agenda.externalItems == externalBeforeSearch)
 
         // Default destination resolution works for writable calendars and falls back for read-only.
         sync.defaultEventCalendarID = "g-work"

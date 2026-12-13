@@ -24,8 +24,8 @@ import CoreText
     private var widgetSyncCancellables = Set<AnyCancellable>()
     private var widgetMutationObserver: NSObjectProtocol?
     private var widgetSyncWorkItem: DispatchWorkItem?
-    private var nextSelection: CivilDay?
     private lazy var options = Options(checkpoint:checkpoint)
+    private lazy var calendarSelection = CalendarSelection(options.today)
     private lazy var agenda: Agenda = {
         guard !checkpoint else { return Agenda(file:nil) }
         let base = FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]
@@ -49,10 +49,7 @@ import CoreText
         installMainMenu()
         if !checkpoint {
             reminders.install { [weak self] day in
-                guard let self else { return }
-                self.nextSelection = day
-                if self.popover.isVisible { self.popover.dismiss() }
-                self.toggle()
+                self?.showDay(day)
             }
             SystemServices.shared.onUpdateAvailable = { [weak self] version in
                 self?.showUpdateAvailable(version)
@@ -140,13 +137,9 @@ import CoreText
     private func handleWidgetDeepLink(_ link: WidgetDeepLink) {
         switch link {
         case .today:
-            nextSelection = options.today
-            if popover.isVisible { popover.dismiss() }
-            toggle()
+            showDay(options.today)
         case .day(let day):
-            nextSelection = day
-            if popover.isVisible { popover.dismiss() }
-            toggle()
+            showDay(day)
         case .newItem(let kind, let day):
             var draft = AgendaItem(date: day ?? options.today)
             draft.kind = kind == .event ? .event : .task
@@ -294,19 +287,24 @@ import CoreText
 
     @objc func toggle() {
         if popover.isVisible { popover.dismiss(); return }
+        showDay(options.today)
+    }
+
+    private func showDay(_ day: CivilDay) {
+        calendarSelection.day = day
+        if popover.isVisible { return }
         guard let button = status.button else { return }
         popover.present(at:button,keepOpen:options.keepPopupOpen) { limit in
-            CalendarPanel(options,agenda,limit:limit,initialDay:nextSelection,about:{ self.openSettings(.about) },updates:{
+            CalendarPanel(options,agenda,limit:limit,selection:calendarSelection,updates:{
                 if case .available = SystemServices.shared.updateStatus {
                     self.popover.dismiss()
                     SystemServices.shared.presentAvailableUpdateIfNeeded()
                 } else {
                     self.openSettings(.updates)
                 }
-            },convert:openConverter,prefs:{ self.openSettings(.general) },edit:openEditor)
+            },search:{ self.popover.toggleSearch(options:self.options,agenda:self.agenda,selection:self.calendarSelection) },edit:openEditor)
         }
         if !checkpoint { WeatherService.shared.refreshIfNeeded() }
-        nextSelection = nil
     }
     func openSettings(_ tab: PreferenceTab) {
         popover.dismiss()
@@ -416,8 +414,8 @@ import CoreText
         editor = window
         let view = ItemEditor(item:item,opt:options,agenda:agenda,onSize:sizeHandler(for:window)) { [weak self] in
             guard let self else { return }; self.editor?.close(); self.editor = nil
-            self.nextSelection = (self.agenda.items + self.agenda.externalItems).first(where:{ $0.id == item.id })?.displayedDay(self.options.zone) ?? item.date
-            self.toggle()
+            let day = (self.agenda.items + self.agenda.externalItems).first(where:{ $0.id == item.id })?.displayedDay(self.options.zone) ?? item.date
+            self.showDay(day)
         }
         host(view,in:window)
     }
