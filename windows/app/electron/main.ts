@@ -26,7 +26,7 @@ import {
   DEFAULT_WIDGET_STYLE,
   exportEventsICS,
   fetchWeather,
-  formatMenuBarDate,
+  formatMenuBarDisplay,
   normalizeWidgetUIState,
   parseDeepLinkURL,
   resetMonthOffsetState,
@@ -219,9 +219,7 @@ function broadcastState(): void {
 
 function refreshTrayTooltip(): void {
   if (!tray) return;
-  const today = currentToday();
-  const primary = options.persianPrimary ? 'persian' : 'gregorian';
-  const label = formatMenuBarDate(today, primary, options.menuBarDateFormat);
+  const label = formatMenuBarDisplay(options, isPersianUI());
   tray.setToolTip(`DalCalendar · ${label}`);
 }
 
