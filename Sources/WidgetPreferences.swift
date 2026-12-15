@@ -247,7 +247,7 @@ struct WidgetPreferences: View {
         let pct = Int((progress.fraction * 100).rounded())
         let monthTitle = sampleDayMonthYear(today, kind: primary)
         let secondaryText = sampleFullSecondary(today, primary: primary)
-        let headers = primary == .persian ? ["ج", "پ", "چ", "س", "د", "ی", "ش"] : ["S", "M", "T", "W", "T", "F", "S"]
+        let headers = primary == .persian ? ["ج", "پ", "چ", "س", "د", "ی", "ش"] : ["M", "T", "W", "T", "F", "S", "S"]
         let sampleRows: [[(Int, Bool, Bool, Bool)]] = [
             [(6, true, false, false), (5, false, true, false), (4, false, true, false), (3, false, false, false), (2, false, true, false), (1, false, false, false), (30, false, false, false)],
             [(13, true, false, false), (12, false, false, false), (11, false, true, false), (10, false, false, true), (9, false, false, false), (8, false, true, false), (7, false, false, false)],
@@ -337,7 +337,7 @@ struct WidgetPreferences: View {
             VStack(spacing: 3) {
                 HStack(spacing: 0) {
                     ForEach(Array(headers.enumerated()), id: \.offset) { idx, label in
-                        let isWknd = primary == .persian ? idx == 0 : (idx == 0 || idx == 6)
+                        let isWknd = primary == .persian && idx == 0
                         Text(label)
                             .font(vaz(8.5, bold: true))
                             .foregroundStyle(isWknd ? holidayColor.opacity(0.88) : .secondary)

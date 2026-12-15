@@ -8,7 +8,7 @@ See what’s on today, plan a recurring task, or convert a date without opening 
 
 *Product mockup based on the DalCalendar interface.*
 
-**Version 1.14.1 · build 87**
+**Version 1.16.1 · build 93**
 
 The macOS app requires **macOS 27 or later** on an **Apple silicon Mac**.
 
@@ -34,11 +34,13 @@ See the [Windows changelog](windows/CHANGELOG.md) for Windows version and build 
 
 - **Cross out past days.** In **Settings → General → Calendar popup**, turn on **Cross out past days** to mark past dates in the displayed month and hide today’s yellow circle in the menu bar popup. This setting is off by default.
 - **Open and close the popup.** Left-click the menu-bar date to open the translucent calendar popup. By default, clicking elsewhere on the desktop leaves the popup open; click the menu-bar date again or press **Esc** to close it. Prefer auto-dismiss? Turn off **Keep popup open when clicking outside** in **Settings → General**.
-- **Quick menus.** Right-click (or Control-click) the menu-bar date—or click the **menu button** in the top-right corner of the calendar header—for **New Task or Event**, **Convert Date**, **Settings** (`⌘,`), **Check for Updates** / **Update Available**, **About**, and **Quit** (`⌘Q`).
+- **Quick menu.** Right-click (or Control-click) the menu-bar date for **New Task or Event**, **Convert Date**, **Settings** (`⌘,`), **Check for Updates** / **Update Available**, **About**, and **Quit** (`⌘Q`).
 - **Add on a specific day.** Select any day in the calendar grid and click **+** to create a task or event for that date.
 
 ## Browse dates and see what’s planned
 
+- **Search the calendar.** Click the magnifying glass in the popup to open the Search panel, which shares the popup’s frosted background. Results refresh as you type. Use the circular **Event**, **Task**, **Observances**, and **All** checkboxes to filter titles. Click **×** inside the field to clear the text, or click any result to show that day’s agenda. Both panels stay open when you click elsewhere. Press **Esc**, click the close button to the right of the search field, or click the magnifying glass again to close Search.
+- **Search coverage.** Search includes all dated one-off local items, completed tasks, enabled Apple Reminders lists, and observances and regional holidays visible in the popup. Search looks one year back and one year ahead for Apple Calendar events, local repeats, and observances. Repeating results show the next occurrence when available or the most recent one in that range. Search matches observance titles in either Persian or English.
 - **Two calendars in one grid.** Make **Persian (Solar Hijri)** or **Gregorian** primary, and show or hide the matching date in the other calendar. Browse months with the chevron buttons or use **keyboard navigation** while the popup is active: **Left / Right** arrows step day by day across months, **Up / Down** arrows move week by week in the same weekday column across months, and **Return / Enter** (or clicking the header date) jumps back to today.
 - **Agenda at a glance.** Select any day to see its items, automatically sorted as **all-day events → timed events (by start time) → unchecked tasks → checked tasks**. Under each grid cell, a **blue dot** means there is an event and an **amber dot** means there is an unchecked task (days with both show both dots). Completing the last unchecked task hides the amber dot. Event rows and macOS Reminders display their real calendar/list colors.
 - **Today, overdue, tomorrow, and overflow scrolling.** When viewing today, glance at **Tomorrow**’s agenda and expand **Overdue** to review older unchecked local tasks and macOS Reminders. Click any item to edit it, or click a task’s circle to check or uncheck it. When more than 9 items are visible, the agenda scrolls cleanly with a centered bottom indicator triangle that flips upward once you reach the end.
@@ -64,9 +66,9 @@ See the [Windows changelog](windows/CHANGELOG.md) for Windows version and build 
 
 Go to **Settings → General** and **Settings → Calendars**. The menu-bar preview updates live as you make changes.
 
-- **Menu-bar date format (7 options).** Choose day only, month and day, numeric `YYYY/MM/DD`, weekday and day, weekday with month and day, full date with weekday (e.g., **سه‌شنبه ۱۰ آذر ۱۴۰۵** / **Tue, Dec 1, 2026**), or both calendars (`۱۰ آذر · Dec 1`).
+- **Menu-bar date format (13 options) & optional time.** Choose day only, month and day, numeric `YYYY/MM/DD`, weekday and day, weekday with month and day, full date with weekday (e.g., **سه‌شنبه ۱۰ آذر ۱۴۰۵** / **Tue, Dec 1, 2026**), both calendars (`۱۰ آذر · Dec 1`), or USA (`MM/dd/yyyy`, `MM/dd`, `EEE, MMM d`), UK (`dd/MM/yyyy`), and Canada/ISO (`yyyy-MM-dd`, `MMM d, yyyy`) formats. Toggle **Show time in menu bar** to display the current time to the right of the date, and **Show AM/PM in menu bar** to switch between 12-hour (`5:06 AM`) and 24-hour (`17:30`) time.
 - **Today’s agenda indicator (11 styles + Off).** The default **Blue and amber dots** shows blue for today’s events and amber for today’s unfinished tasks (stacked vertically when both exist; the amber dot hides once all tasks are completed and returns if you uncheck one). Other styles include **Blue dot**, **Amber dot**, **Hollow ring**, **Bell outline**, **Calendar dot**, **Check circle**, **Count badge**, **Flag**, **Calendar check**, and **Off**.
-- **27 standard time zones.** Choose **Follow Mac** or pick from 27 IANA time zones (including **Tehran**, **UTC**, North America, Europe, Middle East/Asia, Oceania, and South America) with live DST-aware UTC offsets. The active time zone drives Today, the menu-bar date, countdown, event times, and reminders.
+- **37 standard time zones.** Choose **Follow Mac** or pick from 37 IANA time zones (including **Tehran**, **UTC**, North/South America, Europe, Africa, Middle East/Asia, and Oceania) with live DST-aware UTC offsets. The active time zone drives Today, the menu-bar date, countdown, event times, and reminders.
 - **Language, appearance, popup behavior, and startup.** Choose **Follow Mac**, **Persian (RTL)**, or **English (LTR)**; **Follow Mac**, **Light**, or **Dark** appearance; toggle **Keep popup open when clicking outside**; and enable **Open DalCalendar at login** under **Settings → General**.
 - **Optional weather badge.** Under **Settings → Weather**, enable the compact left-header weather badge (off by default), pick a city using the live bilingual search bar (233 built-in cities plus online search), choose **°C / °F**, select from 5 free weather sources (**Open-Meteo**, **MET Norway**, **wttr.in**, **OpenWeatherMap**, and **WeatherAPI.com**), and set the refresh interval (**30 minutes** default). Whenever an app update is available, the update icon automatically replaces the weather badge.
 
@@ -97,7 +99,7 @@ DalCalendar includes **31 native macOS widgets** across **Small**, **Medium**, *
 
 ## Convert a date
 
-Open **Convert Date** from the menu-bar right-click menu or the calendar header menu. Type a date as **year/month/day** (using `/`, `-`, or `.` and ASCII, Persian, or Arabic digits) or click **Pick date**. The **From** and **To** cards show the conversion direction; click the **swap** button to reverse calendars while keeping the exact same day, then click **Copy** to copy the formatted result to your clipboard.
+Open **Convert Date** from the menu-bar right-click menu. Type a date as **year/month/day** (using `/`, `-`, or `.` and ASCII, Persian, or Arabic digits) or click **Pick date**. Use **Swap** to reverse calendars while keeping the exact same day, then click **Copy** to copy the formatted result to your clipboard.
 
 ## Sync, back up, export, and updates
 
@@ -105,3 +107,8 @@ Open **Convert Date** from the menu-bar right-click menu or the calendar header 
 - **Back up and restore.** Use **Back Up…** to save your local (“On this Mac”) agenda and DalCalendar preferences to a formatted JSON file. **Choose File…** validates the backup and replaces only local items and settings—never modifying macOS Calendar or Reminders.
 - **Export.** Export local (“On this Mac”) tasks as UTF-8 **CSV** (`Tasks.csv`) and local events as **ICS** (`Events.ics`, with Persian recurrence rules and exception dates) from **Settings → Data**.
 - **Updates and About.** **Settings → Updates** checks GitHub Releases at launch and daily. When a newer release is found, DalCalendar shows a floating update prompt (with a built-in **View Release Notes** window and a **Don’t show again until the next update** checkbox), an update badge in the calendar header, and an amber dot next to **Update Available** in menus. Click **Check** anytime for a manual check with status and timestamp, or turn off **Check for updates**. **Settings → About** shows the installed version, build number, and credits.
+
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

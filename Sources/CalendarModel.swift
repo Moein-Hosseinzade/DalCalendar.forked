@@ -34,7 +34,7 @@ struct CivilDay: Codable, Hashable, Comparable, Identifiable {
     }
     func grid(_ kind: Calendar.Identifier) -> [Self] {
         let first = monthStart(kind)
-        let lead = first.parts(kind).weekday! % 7
+        let lead = kind == .persian ? first.parts(kind).weekday! % 7 : (first.parts(kind).weekday! + 5) % 7
         let count = Self.calendar(kind).range(of: .day, in: .month, for: noon)!.count
         return (0..<((count + lead + 6) / 7 * 7)).map { first.adding($0 - lead) }
     }
@@ -78,39 +78,87 @@ func subtitle(_ day: CivilDay, primary: Calendar.Identifier) -> String {
 
 enum MenuBarDateFormat: String, CaseIterable, Codable {
     case day, monthDay, yearMonthDay, weekdayDay, weekdayMonthDay, fullDate, bothCalendars
+    case usYearMonthDay, usMonthDay, usWeekdayMonthDay
+    case ukDayMonthYear
+    case isoYearMonthDay, caMonthDayYear
 
-    func display(_ date: CivilDay, primary: Calendar.Identifier) -> String {
-        let persian = primary == .persian
+    static func available(for primary: Calendar.Identifier) -> [MenuBarDateFormat] {
+        guard primary == .persian else { return allCases }
+        let hiddenInPersian: Set<MenuBarDateFormat> = [.usYearMonthDay, .usWeekdayMonthDay, .ukDayMonthYear, .caMonthDayYear]
+        return allCases.filter { !hiddenInPersian.contains($0) }
+    }
+
+    func display(_ date: CivilDay, primary: Calendar.Identifier, persian: Bool? = nil) -> String {
+        let isPersianCal = primary == .persian
+        let fa = persian ?? isPersianCal
         let parts = date.parts(primary)
-        let day = persian ? digits(parts.day!) : String(parts.day!)
+        let day = fa ? digits(parts.day!) : String(parts.day!)
         switch self {
         case .day:
             return day
         case .monthDay:
-            return monthAndDay(date,calendar:primary)
+            return monthAndDay(date,calendar:primary,fa:fa)
         case .yearMonthDay:
             let ascii = String(format:"%04d/%02d/%02d",parts.year!,parts.month!,parts.day!)
-            guard persian else { return ascii }
-            return ascii.map { $0.wholeNumberValue.map(digits) ?? String($0) }.joined()
+            return localizedDigits(ascii, persian: fa)
         case .weekdayDay, .weekdayMonthDay:
-            let weekdays = persian ? persianWeek : ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
+            let weekdays = fa ? persianWeek : ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
             let weekday = weekdays[parts.weekday!-1]
-            let detail = self == .weekdayDay ? day : monthAndDay(date,calendar:primary)
+            let detail = self == .weekdayDay ? day : monthAndDay(date,calendar:primary,fa:fa)
             return "\(weekday) \(detail)"
         case .fullDate:
-            return date.todayLabel(primary,locale:Locale(identifier:"en_US"))
+            if primary == .persian && !fa {
+                let weekdays = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
+                let weekday = weekdays[parts.weekday!-1]
+                let month = monthName(parts.month!, calendar: .persian, fa: false)
+                return "\(weekday) \(day) \(month) \(parts.year!)"
+            }
+            return date.todayLabel(primary,locale:Locale(identifier: fa ? "fa_IR" : "en_US"))
         case .bothCalendars:
-            let secondary: Calendar.Identifier = persian ? .gregorian : .persian
-            return monthAndDay(date,calendar:primary) + " · " + monthAndDay(date,calendar:secondary)
+            let secondary: Calendar.Identifier = isPersianCal ? .gregorian : .persian
+            return monthAndDay(date,calendar:primary,fa:fa) + " · " + monthAndDay(date,calendar:secondary,fa:fa)
+        case .usYearMonthDay:
+            let ascii = String(format:"%02d/%02d/%04d",parts.month!,parts.day!,parts.year!)
+            return localizedDigits(ascii, persian: fa)
+        case .usMonthDay:
+            let ascii = String(format:"%02d/%02d",parts.month!,parts.day!)
+            return localizedDigits(ascii, persian: fa)
+        case .usWeekdayMonthDay:
+            let weekdays = fa ? persianWeek : ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
+            let weekday = weekdays[parts.weekday!-1]
+            let month = monthName(parts.month!, calendar: primary, fa: fa)
+            return "\(weekday), \(month) \(day)"
+        case .ukDayMonthYear:
+            let ascii = String(format:"%02d/%02d/%04d",parts.day!,parts.month!,parts.year!)
+            return localizedDigits(ascii, persian: fa)
+        case .isoYearMonthDay:
+            let ascii = String(format:"%04d-%02d-%02d",parts.year!,parts.month!,parts.day!)
+            return localizedDigits(ascii, persian: fa)
+        case .caMonthDayYear:
+            let month = monthName(parts.month!, calendar: primary, fa: fa)
+            let year = fa ? digits(parts.year!) : String(parts.year!)
+            return "\(month) \(day), \(year)"
         }
     }
 
-    private func monthAndDay(_ date: CivilDay, calendar: Calendar.Identifier) -> String {
-        let parts = date.parts(calendar)
+    private func localizedDigits(_ ascii: String, persian: Bool) -> String {
+        guard persian else { return ascii }
+        return ascii.map { $0.wholeNumberValue.map(digits) ?? String($0) }.joined()
+    }
+
+    private func monthName(_ month: Int, calendar: Calendar.Identifier, fa: Bool) -> String {
         if calendar == .persian {
-            return "\(digits(parts.day!)) \(persianMonths[parts.month!-1])"
+            let enPersianMonths = ["Farvardin","Ordibehesht","Khordad","Tir","Mordad","Shahrivar","Mehr","Aban","Azar","Dey","Bahman","Esfand"]
+            return fa ? persianMonths[month-1] : enPersianMonths[month-1]
         }
-        return "\(westernMonths[parts.month!-1]) \(parts.day!)"
+        return westernMonths[month-1]
+    }
+
+    private func monthAndDay(_ date: CivilDay, calendar: Calendar.Identifier, fa: Bool) -> String {
+        let parts = date.parts(calendar)
+        let d = fa ? digits(parts.day!) : String(parts.day!)
+        let m = monthName(parts.month!, calendar: calendar, fa: fa)
+        return fa ? "\(d) \(m)" : "\(m) \(d)"
     }
 }
 
@@ -280,4 +328,38 @@ func regionalHolidays(_ d: CivilDay, regions: Set<String>) -> [RegionalHoliday] 
         guard regions.contains(region), let name = names[key] else { return nil }
         return .init(region:region,fa:name.0,en:name.1)
     }
+}
+
+func normalizeSearchText(_ text: String) -> String {
+    let folded = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+    var out = String()
+    out.reserveCapacity(folded.count)
+    var lastWasSpace = true
+    for scalar in folded.unicodeScalars {
+        switch scalar.value {
+        case 0x0622, 0x0623, 0x0625, 0x0671: // Alef with Madda/Hamza/Wasla -> plain Alef
+            out.unicodeScalars.append(UnicodeScalar(0x0627)!)
+            lastWasSpace = false
+        case 0x064A, 0x0649: // Arabic Yeh / Alef Maksura -> Persian Yeh
+            out.unicodeScalars.append(UnicodeScalar(0x06CC)!)
+            lastWasSpace = false
+        case 0x0643: // Arabic Kaf -> Persian Kaf
+            out.unicodeScalars.append(UnicodeScalar(0x06A9)!)
+            lastWasSpace = false
+        case 0x0629, 0x06C0: // Teh Marbuta / Heh with Yeh above -> Heh
+            out.unicodeScalars.append(UnicodeScalar(0x0647)!)
+            lastWasSpace = false
+        case 0x200C, 0x200D, 0x0640: // ZWNJ, ZWJ, Tatweel -> treat as word boundary space
+            if !lastWasSpace { out.append(" "); lastWasSpace = true }
+        default:
+            if CharacterSet.alphanumerics.contains(scalar) {
+                out.unicodeScalars.append(scalar)
+                lastWasSpace = false
+            } else if !lastWasSpace {
+                out.append(" ")
+                lastWasSpace = true
+            }
+        }
+    }
+    return out.trimmingCharacters(in: .whitespaces)
 }

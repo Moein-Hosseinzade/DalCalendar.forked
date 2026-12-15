@@ -58,12 +58,24 @@ import SwiftUI
                 let title = n == 0 ? "Very long agenda event title that wraps across multiple lines without truncation in the calendar popup" : "Agenda item \(n)"
                 a.put(AgendaItem(title:title,date:day))
             }
-            let actual = CalendarPanel(o,a,limit:limit,initialDay:day,prefs:{},edit:{_ in})
+            let actual = CalendarPanel(o,a,limit:limit,selection:CalendarSelection(day),edit:{_ in})
             let renderer = ImageRenderer(content:actual.fixedSize())
             guard let size = renderer.cgImage else { preconditionFailure("Could not render busy agenda") }
             precondition(CGFloat(size.height) <= limit,"Agenda exceeds screen height")
             precondition(size.width == 358)
+
+            let rightPopup = CGRect(x:screen.maxX-362,y:screen.maxY-310,width:358,height:310)
+            let searchLeft = CalendarSearchPanel.frame(beside:rightPopup,visible:screen)
+            precondition(screen.contains(searchLeft) && searchLeft.maxX < rightPopup.minX)
+            precondition(searchLeft.maxY == rightPopup.maxY - 9)
+            let leftPopup = rightPopup.offsetBy(dx:screen.minX + 4 - rightPopup.minX,dy:0)
+            let searchRight = CalendarSearchPanel.frame(beside:leftPopup,visible:screen)
+            precondition(screen.contains(searchRight) && searchRight.minX > leftPopup.maxX)
         }
+        let narrow = CGRect(x:0,y:0,width:680,height:720)
+        let centeredPopup = CGRect(x:160,y:355,width:358,height:360)
+        let searchBelow = CalendarSearchPanel.frame(beside:centeredPopup,visible:narrow)
+        precondition(narrow.contains(searchBelow) && searchBelow.maxY < centeredPopup.minY)
         let popupRect = CGRect(x:100,y:200,width:358,height:420)
         let anchorRect = CGRect(x:260,y:625,width:28,height:22)
         let insidePoint = CGPoint(x:150,y:300)

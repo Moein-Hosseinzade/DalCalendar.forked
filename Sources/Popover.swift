@@ -29,27 +29,35 @@ func vaz(_ size: CGFloat, bold: Bool = false) -> Font {
     .custom(bold ? "Vazirmatn-Bold" : "Vazirmatn-Regular", fixedSize:size)
 }
 
+@MainActor final class CalendarSelection: ObservableObject {
+    @Published var day: CivilDay
+
+    init(_ day: CivilDay) { self.day = day }
+}
+
 struct CalendarPanel: View {
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var opt: Options
     @ObservedObject var agenda: Agenda
     @ObservedObject private var services = SystemServices.shared
     @ObservedObject private var weather = WeatherService.shared
-    var about: () -> Void
+    @ObservedObject var selection: CalendarSelection
     var updates: () -> Void
-    var convert: (CivilDay) -> Void
-    var prefs: () -> Void
+    var search: () -> Void
     var edit: (AgendaItem) -> Void
     @State var today: CivilDay
-    @State var selected: CivilDay
     @State private var overdueOpen = false
     @State private var agendaAtBottom = false
     let heightLimit: CGFloat
-    init(_ options: Options, _ store: Agenda, limit: CGFloat, initialDay: CivilDay? = nil, about: @escaping () -> Void = {}, updates: @escaping () -> Void = {}, convert: @escaping (CivilDay) -> Void = {_ in}, prefs: @escaping () -> Void, edit: @escaping (AgendaItem) -> Void) {
-        self.about = about; self.updates = updates; self.convert = convert
-        opt = options; agenda = store; self.prefs = prefs; self.edit = edit
+    init(_ options: Options, _ store: Agenda, limit: CGFloat, selection: CalendarSelection, updates: @escaping () -> Void = {}, search: @escaping () -> Void = {}, edit: @escaping (AgendaItem) -> Void) {
+        opt = options; agenda = store; self.selection = selection
+        self.updates = updates; self.search = search; self.edit = edit
         heightLimit = limit
-        _today = State(initialValue:options.today); _selected = State(initialValue:initialDay ?? options.today)
+        _today = State(initialValue:options.today)
+    }
+    var selected: CivilDay {
+        get { selection.day }
+        nonmutating set { selection.day = newValue }
     }
     var primary: Calendar.Identifier { opt.primary }
     var rows: [AgendaItem] { agenda.on(selected,opt.zone) }
@@ -114,15 +122,6 @@ struct CalendarPanel: View {
               case .available(let version) = services.updateStatus else { return nil }
         return version
     }
-    private static func menuAmberDot() -> NSImage {
-        let image = NSImage(size:NSSize(width:10,height:10),flipped:false) { _ in
-            NSColor(srgbRed:1,green:0.68,blue:0.14,alpha:1).setFill()
-            NSBezierPath(ovalIn:NSRect(x:1,y:1,width:8,height:8)).fill()
-            return true
-        }
-        image.isTemplate = false
-        return image
-    }
     var header: some View {
         let date = today.todayLabel(primary,locale:Locale(identifier:opt.fa ? "fa_IR" : "en_US"))
         return ZStack {
@@ -181,38 +180,16 @@ struct CalendarPanel: View {
                     ))
                 }
                 Spacer()
-                Menu {
-                    Button(opt.t("کار یا رویداد جدید","New Task or Event")) { edit(AgendaItem(date:selected)) }
-                    Button(opt.t("تبدیل تاریخ","Convert Date")) { convert(selected) }
-                    Divider()
-                    Button(opt.t("تنظیمات","Settings"),action:prefs).keyboardShortcut(",")
-                    Button {
-                        updates()
-                        services.check(manual:true)
-                    } label:{
-                        if availableUpdate != nil {
-                            Label {
-                                Text(opt.t("نسخهٔ جدید موجود است","Update Available"))
-                            } icon:{
-                                Image(nsImage:Self.menuAmberDot())
-                            }
-                        } else {
-                            Text(opt.t("بررسی به‌روزرسانی","Check for Updates"))
-                        }
-                    }
-                    .disabled(!services.updatesEnabled || opt.checkpoint)
-                    Button(opt.t("درباره","About"),action:about)
-                    Divider()
-                    Button(opt.t("خروج","Quit")) { NSApp.terminate(nil) }.keyboardShortcut("q")
-                } label:{
-                    Image(systemName:"slider.horizontal.3")
+                Button(action:search) {
+                    Image(systemName:"magnifyingglass")
                         .font(.system(size:13,weight:.semibold))
                         .frame(width:26,height:26)
                         .background(.primary.opacity(0.06),in:RoundedRectangle(cornerRadius:8))
                         .frame(width:32,height:32)
                         .contentShape(Rectangle())
-                }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().padding(.trailing,5)
-                 .accessibilityLabel(opt.t("منوی تقویم","Calendar menu"))
+                }.buttonStyle(.plain).padding(.trailing,5)
+                 .help(opt.t("جست‌وجو در تقویم","Search calendar"))
+                 .accessibilityLabel(opt.t("جست‌وجو در تقویم","Search calendar"))
             }
         }.environment(\.layoutDirection,.leftToRight).frame(height:43)
     }
@@ -270,14 +247,14 @@ struct CalendarPanel: View {
     }
     var calendarGrid: some View {
         let days = selected.grid(primary)
-        let weekdays = opt.persianPrimary ? ["ج","پ","چ","س","د","ی","ش"] : ["F","T","W","T","M","S","S"]
+        let weekdays = opt.persianPrimary ? ["ج","پ","چ","س","د","ی","ش"] : ["M","T","W","T","F","S","S"]
         return VStack(spacing:1) {
             HStack(spacing:0) {
                 ForEach(weekdays.indices,id:\.self) { i in Text(weekdays[i]).font(vaz(13,bold:true)).frame(maxWidth:.infinity) }
             }.padding(.vertical,5)
             ForEach(0..<days.count/7,id:\.self) { row in
                 HStack(spacing:0) {
-                    ForEach(0..<7,id:\.self) { col in cell(days[row*7+6-col]) }
+                    ForEach(0..<7,id:\.self) { col in cell(days[row*7 + (opt.persianPrimary ? 6-col : col)]) }
                 }
             }
         }.environment(\.layoutDirection,.leftToRight)

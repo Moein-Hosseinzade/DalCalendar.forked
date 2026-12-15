@@ -124,26 +124,36 @@ struct StandardTimeZone: Identifiable, Hashable {
         .init(id: "Pacific/Honolulu", fa: "هاوایی — هونولولو", en: "Hawaii — Honolulu"),
         .init(id: "America/Anchorage", fa: "آلاسکا — انکوریج", en: "Alaska — Anchorage"),
         .init(id: "America/Los_Angeles", fa: "اقیانوس آرام — لس‌آنجلس / ونکوور", en: "Pacific — Los Angeles / Vancouver"),
+        .init(id: "America/Phoenix", fa: "آریزونا — فینیکس", en: "Arizona — Phoenix"),
         .init(id: "America/Denver", fa: "کوهستانی — دنور / کلگری", en: "Mountain — Denver / Calgary"),
         .init(id: "America/Chicago", fa: "مرکزی — شیکاگو / وینیپگ", en: "Central — Chicago / Winnipeg"),
+        .init(id: "America/Mexico_City", fa: "مکزیکو سیتی", en: "Mexico City"),
         .init(id: "America/New_York", fa: "شرقی — نیویورک / تورنتو", en: "Eastern — New York / Toronto"),
+        .init(id: "America/Bogota", fa: "بوگوتا / لیما", en: "Bogotá / Lima"),
         .init(id: "America/Halifax", fa: "آتلانتیک — هلیفکس", en: "Atlantic — Halifax"),
         .init(id: "America/St_Johns", fa: "نیوفاندلند — سنت جانز", en: "Newfoundland — St. John’s"),
         .init(id: "America/Sao_Paulo", fa: "سائوپائولو", en: "São Paulo"),
         .init(id: "Europe/London", fa: "لندن", en: "London"),
         .init(id: "Europe/Paris", fa: "اروپای مرکزی — پاریس / برلین", en: "Central Europe — Paris / Berlin"),
         .init(id: "Europe/Athens", fa: "اروپای شرقی — آتن / هلسینکی", en: "Eastern Europe — Athens / Helsinki"),
+        .init(id: "Africa/Cairo", fa: "قاهره", en: "Cairo"),
+        .init(id: "Africa/Johannesburg", fa: "ژوهانسبورگ", en: "Johannesburg"),
         .init(id: "Europe/Istanbul", fa: "استانبول", en: "Istanbul"),
         .init(id: "Europe/Moscow", fa: "مسکو", en: "Moscow"),
+        .init(id: "Asia/Riyadh", fa: "ریاض", en: "Riyadh"),
+        .init(id: "Africa/Nairobi", fa: "نایروبی", en: "Nairobi"),
         .init(id: "Asia/Dubai", fa: "دبی", en: "Dubai"),
         .init(id: "Asia/Kabul", fa: "کابل", en: "Kabul"),
         .init(id: "Asia/Karachi", fa: "کراچی", en: "Karachi"),
         .init(id: "Asia/Kolkata", fa: "هند — کلکته", en: "India — Kolkata"),
+        .init(id: "Asia/Dhaka", fa: "داکا", en: "Dhaka"),
         .init(id: "Asia/Bangkok", fa: "بانکوک", en: "Bangkok"),
         .init(id: "Asia/Singapore", fa: "سنگاپور", en: "Singapore"),
         .init(id: "Asia/Shanghai", fa: "پکن / شانگهای", en: "Beijing / Shanghai"),
         .init(id: "Asia/Tokyo", fa: "توکیو", en: "Tokyo"),
         .init(id: "Asia/Seoul", fa: "سئول", en: "Seoul"),
+        .init(id: "Australia/Adelaide", fa: "آدلاید", en: "Adelaide"),
+        .init(id: "Australia/Brisbane", fa: "بریزبن", en: "Brisbane"),
         .init(id: "Australia/Sydney", fa: "سیدنی", en: "Sydney"),
         .init(id: "Pacific/Auckland", fa: "اوکلند", en: "Auckland")
     ]
@@ -177,6 +187,9 @@ struct StandardTimeZone: Identifiable, Hashable {
     @Published var appearance: String { didSet { save(appearance,"appearance"); applyAppearance() } }
     @Published var persianPrimary: Bool { didSet { save(persianPrimary,"persianPrimary") } }
     @Published var menuBarDateFormat: MenuBarDateFormat { didSet { save(menuBarDateFormat.rawValue,"menuBarDateFormat") } }
+    @Published var menuBarShowTime: Bool { didSet { save(menuBarShowTime,"menuBarShowTime") } }
+    @Published var menuBarShowAMPM: Bool { didSet { save(menuBarShowAMPM,"menuBarShowAMPM") } }
+    @Published var menuBarUse24HourTime: Bool { didSet { save(menuBarUse24HourTime,"menuBarUse24HourTime") } }
     @Published var menuBarAgendaIndicator: MenuBarAgendaIndicator { didSet { save(menuBarAgendaIndicator.rawValue,"menuBarAgendaIndicator") } }
     @Published var countdownColor: CountdownColor { didSet { save(countdownColor.rawValue,"countdownColor") } }
     @Published var darkCountdownCard: Bool { didSet { save(darkCountdownCard,"darkCountdownCard") } }
@@ -235,6 +248,9 @@ struct StandardTimeZone: Identifiable, Hashable {
         appearance = checkpoint ? "light" : d.string(forKey:"appearance") ?? "system"
         persianPrimary = checkpoint || (d.object(forKey:"persianPrimary") as? Bool ?? true)
         menuBarDateFormat = checkpoint ? .day : d.string(forKey:"menuBarDateFormat").flatMap(MenuBarDateFormat.init(rawValue:)) ?? .day
+        menuBarShowTime = !checkpoint && d.bool(forKey:"menuBarShowTime")
+        menuBarShowAMPM = checkpoint || (d.object(forKey:"menuBarShowAMPM") as? Bool ?? true)
+        menuBarUse24HourTime = !checkpoint && (d.object(forKey:"menuBarUse24HourTime") as? Bool ?? true)
         menuBarAgendaIndicator = checkpoint ? .doubleDot : d.string(forKey:"menuBarAgendaIndicator").flatMap(MenuBarAgendaIndicator.init(rawValue:)) ?? .doubleDot
         countdownColor = checkpoint ? .cobalt : d.string(forKey:"countdownColor").flatMap(CountdownColor.init(rawValue:)) ?? .cobalt
         darkCountdownCard = !checkpoint && d.bool(forKey:"darkCountdownCard")
@@ -310,8 +326,11 @@ struct StandardTimeZone: Identifiable, Hashable {
     var fa: Bool { language == "fa" || (language == "system" && (Locale.preferredLanguages.first ?? "").hasPrefix("fa")) }
     func t(_ faText: String, _ en: String) -> String { fa ? faText : en }
     func shows(_ occasion: Occasion) -> Bool {
+        shows(occasion.category)
+    }
+    func shows(_ category: OccasionCategory) -> Bool {
         guard names else { return false }
-        switch occasion.category {
+        switch category {
         case .cultural: return cultural
         case .religious: return religious
         case .professions: return professions
@@ -326,7 +345,15 @@ struct StandardTimeZone: Identifiable, Hashable {
     }
     var today: CivilDay { checkpoint ? CivilDay(2026,11,30) : CivilDay(Date(),zone:zone) }
     var primary: Calendar.Identifier { persianPrimary ? .persian : .gregorian }
-    var menuBarDate: String { menuBarDateFormat.display(today,primary:primary) }
+    var menuBarDate: String { menuBarDateFormat.display(today,primary:primary,persian:fa) }
+    func menuBarDisplay(now: Date = Date()) -> String {
+        guard menuBarShowTime else { return menuBarDate }
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: fa ? "fa_IR" : "en_US_POSIX")
+        fmt.timeZone = zone
+        fmt.dateFormat = menuBarShowAMPM ? "h:mm a" : (menuBarUse24HourTime ? "HH:mm" : "h:mm")
+        return "\u{2068}\(menuBarDate)\u{2069}   \u{2068}\(fmt.string(from: now))\u{2069} " // Extra spaces to avoid truncation in the menu bar. TODO: add some kind of ellipsis or truncation indicator instead of spaces here.
+    }
 }
 
 struct LocalBackup: Codable {

@@ -6,7 +6,7 @@ import SwiftUI
 @main struct CheckpointRender {
     @MainActor static func main() throws {
         let o = Options(checkpoint:true)
-        let panel = CalendarPanel(o,Agenda(file:nil),limit:720,prefs:{},edit:{_ in})
+        let panel = CalendarPanel(o,Agenda(file:nil),limit:720,selection:CalendarSelection(o.today),edit:{_ in})
         let renderer = ImageRenderer(content:panel.fixedSize().background(Color.white).environment(\.colorScheme,.light))
         renderer.scale = 2
         guard let image = renderer.cgImage else { throw CocoaError(.fileWriteUnknown) }

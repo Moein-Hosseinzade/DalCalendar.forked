@@ -203,12 +203,20 @@ enum WidgetDateHelper {
         return m == 0 ? "UTC\(sign)\(h)" : String(format: "UTC%@%d:%02d", sign, h, m)
     }
 
+    static func isPersianHoliday(_ day: CivilDay) -> Bool {
+        day.parts(.persian).weekday == 6 || occasions(day).contains(where: \.holiday)
+    }
+
+    static func isGregorianHoliday(_ day: CivilDay, snapshot: WidgetSnapshot) -> Bool {
+        !regionalHolidays(day, regions: snapshot.regionSet).isEmpty
+    }
+
     static func isDayHoliday(_ day: CivilDay, snapshot: WidgetSnapshot) -> Bool {
-        let p = day.parts(.persian)
-        if p.weekday == 6 { return true } // Friday
-        if occasions(day).contains(where: \.holiday) { return true }
-        if !regionalHolidays(day, regions: snapshot.regionSet).isEmpty { return true }
-        return false
+        snapshot.persianPrimary ? isPersianHoliday(day) : isGregorianHoliday(day, snapshot: snapshot)
+    }
+
+    static func isSecondaryDayHoliday(_ day: CivilDay, snapshot: WidgetSnapshot) -> Bool {
+        snapshot.persianPrimary ? isGregorianHoliday(day, snapshot: snapshot) : isPersianHoliday(day)
     }
 
     static func firstOccasionText(_ day: CivilDay, snapshot: WidgetSnapshot) -> String? {
@@ -680,7 +688,7 @@ struct WidgetMonthGridView: View {
         if primary == .persian {
             return ["ج", "پ", "چ", "س", "د", "ی", "ش"]
         }
-        return ["S", "M", "T", "W", "T", "F", "S"]
+        return ["M", "T", "W", "T", "F", "S", "S"]
     }
 
     private var weeks: [[CivilDay]] {
@@ -722,7 +730,7 @@ struct WidgetMonthGridView: View {
         VStack(spacing: rowSpacing) {
             HStack(spacing: 0) {
                 ForEach(Array(headers.enumerated()), id: \.offset) { idx, label in
-                    let isWknd = primary == .persian ? idx == 0 : (idx == 0 || idx == 6)
+                    let isWknd = primary == .persian && idx == 0
                     Text(label)
                         .font(WidgetFont.bold(isDense ? 8 : (compact ? 8.5 : (expanded ? 10 : 9))))
                         .foregroundStyle(isWknd ? theme.holiday.opacity(0.85) : .secondary)
@@ -779,10 +787,15 @@ struct WidgetMonthGridView: View {
                                             }
                                         }
                                     if showSecondary {
+                                        let isSecHol = WidgetDateHelper.isSecondaryDayHoliday(day, snapshot: snapshot)
                                         Text(sText)
                                             .font(WidgetFont.regular(secondarySize))
                                             .monospacedDigit()
-                                            .foregroundStyle(!inMonth ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.secondary))
+                                            .foregroundStyle(
+                                                !inMonth ? AnyShapeStyle(.quaternary)
+                                                    : isSecHol ? AnyShapeStyle(theme.holiday.opacity(0.85))
+                                                    : AnyShapeStyle(.secondary)
+                                            )
                                             .lineLimit(1)
                                     }
                                 }

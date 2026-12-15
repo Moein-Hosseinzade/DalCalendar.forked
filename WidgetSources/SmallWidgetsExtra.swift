@@ -28,7 +28,7 @@ struct MiniMonthGridSmallView: View {
             let activeMonth = today.parts(primary).month ?? 1
             let headers = primary == .persian
                 ? ["ج", "پ", "چ", "س", "د", "ی", "ش"]
-                : ["S", "M", "T", "W", "T", "F", "S"]
+                : ["M", "T", "W", "T", "F", "S", "S"]
             let raw = today.grid(primary)
             let weekRows: [[CivilDay]] = stride(from: 0, to: raw.count, by: 7).map { idx in
                 let slice = Array(raw[idx..<min(idx + 7, raw.count)])
@@ -61,7 +61,7 @@ struct MiniMonthGridSmallView: View {
                 VStack(spacing: rowSpacing) {
                     HStack(spacing: 0) {
                         ForEach(Array(headers.enumerated()), id: \.offset) { idx, label in
-                            let isWknd = primary == .persian ? idx == 0 : (idx == 0 || idx == 6)
+                            let isWknd = primary == .persian && idx == 0
                             Text(label)
                                 .font(WidgetFont.bold(8))
                                 .foregroundStyle(isWknd ? theme.holiday.opacity(0.85) : .secondary)

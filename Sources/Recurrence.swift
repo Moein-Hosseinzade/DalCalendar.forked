@@ -36,6 +36,12 @@ struct RepeatRule: Codable, Equatable {
     }
 }
 extension AgendaItem {
+    func occurrence(displayedOn day: CivilDay, zone: TimeZone, defaultSkip: Bool) -> Self? {
+        let offsets = start == nil ? [0] : [0,-1,1,-2,2]
+        return offsets.lazy.compactMap { occurrence(on:day.adding($0),defaultSkip:defaultSkip) }
+            .first { $0.displayedDay(zone) == day }
+    }
+
     func occurrence(on sourceDay: CivilDay, defaultSkip: Bool) -> Self? {
         guard let rule, rule.includes(sourceDay,since:date,defaultSkip:defaultSkip) else { return nil }
         var copy = self
@@ -54,8 +60,7 @@ extension Agenda {
     func instances(_ day: CivilDay,_ zone: TimeZone) -> [AgendaItem] {
         let local = items.compactMap { item -> AgendaItem? in
             guard item.rule != nil else { return item.displayedDay(zone) == day ? item : nil }
-            let offsets = item.start == nil ? [0] : [0,-1,1]
-            return offsets.lazy.compactMap { item.occurrence(on:day.adding($0),defaultSkip:self.defaultSkip) }.first { $0.displayedDay(zone) == day }
+            return item.occurrence(displayedOn:day,zone:zone,defaultSkip:defaultSkip)
         }
         let external = externalItems.filter { $0.displayedDay(zone) == day }
         return local + external
