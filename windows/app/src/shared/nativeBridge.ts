@@ -305,6 +305,7 @@ export function installDalBridgeIfNeeded(): void {
     removeWidget: (instanceId) => rpc('removeWidget', { instanceId }),
     updateWidgetInstance: (instanceId, patch) => rpc('updateWidgetInstance', { instanceId, patch }),
     showWidgetContextMenu: (instanceId) => rpc('showWidgetContextMenu', { instanceId }),
+    startResize: (instanceId, edge) => rpc('startResize', { instanceId, edge }),
 
     exportBackup: async () => {
       const s = await loadAllState();

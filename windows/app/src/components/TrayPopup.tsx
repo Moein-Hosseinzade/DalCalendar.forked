@@ -65,14 +65,14 @@ export const TrayPopup: React.FC<{
       }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Enter') setSelected(today);
-      else if (e.key === 'ArrowLeft') setSelected((d) => d.adding(fa ? 1 : -1));
-      else if (e.key === 'ArrowRight') setSelected((d) => d.adding(fa ? -1 : 1));
+      else if (e.key === 'ArrowLeft') setSelected((d) => d.adding(primary === 'persian' ? 1 : -1));
+      else if (e.key === 'ArrowRight') setSelected((d) => d.adding(primary === 'persian' ? -1 : 1));
       else if (e.key === 'ArrowUp') setSelected((d) => d.adding(-7));
       else if (e.key === 'ArrowDown') setSelected((d) => d.adding(7));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [fa, today, searchOpen]);
+  }, [primary, today, searchOpen]);
 
   const theme = resolveWidgetTheme(
     { ...options.widgetStyle, preset: 'system' },
@@ -124,10 +124,6 @@ export const TrayPopup: React.FC<{
       observances: searchObservances,
     });
   }, [searchOpen, searchQuery, searchCategory, today.iso, tz, state.agendaItems, searchObservances]);
-
-  const moveMonth = (delta: number) => {
-    setSelected((prev) => prev.moveMonth(delta, primary));
-  };
 
   return (
     <div
@@ -375,7 +371,7 @@ export const TrayPopup: React.FC<{
                 <div style={{ fontSize: 10, color: theme.textSecondary }}>{subtitle(selected, primary)}</div>
               </div>
               <div dir="ltr" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <IconBtn theme={theme} onClick={() => moveMonth(-1)}>
+                <IconBtn title={fa ? 'روز قبل' : 'Previous day'} theme={theme} onClick={() => setSelected((d) => d.adding(-1))}>
                   <ChevronLeft size={13} />
                 </IconBtn>
                 <button
@@ -393,8 +389,14 @@ export const TrayPopup: React.FC<{
                 >
                   {fa ? 'امروز' : 'Today'}
                 </button>
-                <IconBtn theme={theme} onClick={() => moveMonth(1)}>
+                <IconBtn title={fa ? 'روز بعد' : 'Next day'} theme={theme} onClick={() => setSelected((d) => d.adding(1))}>
                   <ChevronRight size={13} />
+                </IconBtn>
+                <IconBtn title={fa ? 'هفته قبل' : 'Previous week'} theme={theme} onClick={() => setSelected((d) => d.adding(-7))}>
+                  <ChevronUp size={13} />
+                </IconBtn>
+                <IconBtn title={fa ? 'هفته بعد' : 'Next week'} theme={theme} onClick={() => setSelected((d) => d.adding(7))}>
+                  <ChevronDown size={13} />
                 </IconBtn>
               </div>
             </div>
